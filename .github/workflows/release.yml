@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
+      resume: ${{ steps.plan.outputs.resume }}
       tag: ${{ steps.plan.outputs.tag }}
     permissions:
       contents: write
@@ -36,6 +37,12 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' > stable-tags.txt
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && grep -Fxq "$tag" stable-tags.txt; then
+            latest=$(gh release view --json tagName --jq .tagName)
+            if [[ "$tag" == "$latest" ]]; then
+              echo "resume=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
           if ! node -e 'const fs=require("node:fs");const p=s=>s.replace(/^v/,"").split(".").map(Number);const v=p(process.argv[1]);const compare=a=>a[0]-v[0]||a[1]-v[1]||a[2]-v[2];process.exit(fs.readFileSync("stable-tags.txt","utf8").split(/\s+/).filter(s=>/^v\d+\.\d+\.\d+$/.test(s)).some(s=>compare(p(s))>=0)?1:0)' "$tag"; then
             echo "Version already released or older. Bump package.json for a new release." >> "$GITHUB_STEP_SUMMARY"
             echo "publish=false" >> "$GITHUB_OUTPUT"
@@ -43,7 +50,7 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.plan.outputs.publish == 'true'
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - if: steps.plan.outputs.publish == 'true'
         run: npm run typecheck && npm test && npm run build:all
       - if: steps.plan.outputs.publish == 'true'
@@ -55,11 +62,6 @@ jobs:
           (cd .output/chrome-mv3 && zip -qr ../../dist/chrome.zip .)
           (cd .output/firefox-mv3 && zip -qr ../../dist/firefox-unsigned.zip .)
           (cd dist && sha256sum chrome.zip firefox-unsigned.zip > SHA256SUMS.txt)
-      - uses: actions/upload-artifact@v7.0.2
-        if: steps.plan.outputs.publish == 'true'
-        with:
-          name: unsigned-firefox
-          path: dist/firefox-unsigned.zip
       - name: Publish stable release
         if: steps.plan.outputs.publish == 'true'
         env:
@@ -81,7 +83,7 @@ jobs:
             "${tag_options[@]}" --notes "$(cat .github/release-notes.md)" --generate-notes --latest
   sign-firefox:
     needs: release
-    if: needs.release.outputs.publish == 'true'
+    if: needs.release.outputs.publish == 'true' || needs.release.outputs.resume == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -91,29 +93,29 @@ jobs:
       WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Detect signing credentials
-        id: credentials
-        run: |
-          if [ -n "$WEB_EXT_API_KEY" ] && [ -n "$WEB_EXT_API_SECRET" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Signing not configured; unsigned Firefox test build only." >> "$GITHUB_STEP_SUMMARY"
-          fi
       - uses: actions/checkout@v7.0.1
-        if: steps.credentials.outputs.enabled == 'true'
+        with:
+          ref: refs/tags/${{ needs.release.outputs.tag }}
       - uses: actions/setup-node@v7.1.0
-        if: steps.credentials.outputs.enabled == 'true'
         with:
           node-version-file: '.nvmrc'
-          check-latest: true
           package-manager-cache: false
-      - uses: actions/download-artifact@v8.0.2
-        if: steps.credentials.outputs.enabled == 'true'
-        with:
-          name: unsigned-firefox
-          path: dist
+      - name: Inspect published Firefox assets
+        id: assets
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          if [[ "$latest" != "$RELEASE_TAG" ]]; then exit 0; fi
+          mkdir -p dist
+          names=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
+          if grep -Fxq firefox.xpi <<< "$names"; then
+            gh release download "$RELEASE_TAG" -p firefox.xpi -D dist
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$WEB_EXT_API_KEY" && -n "$WEB_EXT_API_SECRET" ]]; then
+            gh release download "$RELEASE_TAG" -p firefox-unsigned.zip -D dist
+            echo "sign=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Sign unlisted Firefox add-on
-        if: steps.credentials.outputs.enabled == 'true'
+        if: steps.assets.outputs.sign == 'true'
         run: |
           mkdir -p firefox-build signed
           unzip -q dist/firefox-unsigned.zip -d firefox-build
@@ -122,10 +124,10 @@ jobs:
           find signed -name '*.xpi' -type f -print
           test "$(find signed -name '*.xpi' -type f | wc -l)" -eq 1
           cp "$(find signed -name '*.xpi' -type f)" dist/firefox.xpi
-      - name: Publish native Firefox update
-        if: steps.credentials.outputs.enabled == 'true'
-        run: |
           gh release upload "$RELEASE_TAG" dist/firefox.xpi
+      - name: Publish native Firefox update
+        if: steps.assets.outputs.ready == 'true' || steps.assets.outputs.sign == 'true'
+        run: |
           node scripts/firefox-update-manifest.mjs "$RELEASE_TAG" dist/firefox.xpi > dist/updates.json
           if ! gh release view firefox-updates >/dev/null 2>&1; then
             gh release create firefox-updates --prerelease --title "Firefox native update feed" --notes "Machine-readable signed XPI update feed." --target "$GITHUB_SHA"

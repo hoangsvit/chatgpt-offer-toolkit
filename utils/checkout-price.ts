@@ -32,14 +32,13 @@ export function reviewCheckoutPrice(): PriceReview {
   for (const label of leaves) {
     if (!labels.test(clean(label.textContent ?? ''))) continue;
     foundLabel=true;
-    // Read only a nearby explicit label/value pair, never the entire page.
-    let row: Element | null=label;
-    for(let level=0;level<3 && row;level++,row=row.parentElement) {
-      const next=row.nextElementSibling;
-      if (!next || !visible(next) || next.querySelector('input,textarea,select,[contenteditable]')) continue;
-      const amount=parse(next.textContent ?? '');
-      if(amount) {amounts.push(amount);break;}
+    const value = label.nextElementSibling;
+    if (!value || !visible(value) || value.childElementCount !== 0) {
+      return unknown('Due-today amount is not readable yet. Review the official checkout.');
     }
+    const amount = parse(value.textContent ?? '');
+    if (!amount) return unknown('Due-today amount is not readable yet. Review the official checkout.');
+    amounts.push(amount);
   }
   if (!amounts.length) return unknown(foundLabel?'Due-today amount is not readable yet. Review the official checkout.':'No explicit due-today total found. Review the official checkout.');
   if (amounts.some(a=>a.amount!==amounts[0]?.amount)) return unknown('Conflicting due-today totals. Review the official checkout.');

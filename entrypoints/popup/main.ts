@@ -7,7 +7,7 @@ import { reviewCheckoutPrice } from '../../utils/checkout-price';
 import type { PriceReview } from '../../utils/checkout-price';
 import { CHECK_POPUP_MESSAGE, isChatGPTUrl } from '../../utils/eligibility-badge';
 import type { CampaignEligibility, EligibilityResult } from '../../utils/eligibility';
-import { currencyForCountry, BILLING_PREFERENCE_KEY, parseBillingPreference } from '../../utils/billing-locale';
+import { formatCheckoutTotal, currencyForCountry, BILLING_PREFERENCE_KEY, parseBillingPreference } from '../../utils/billing-locale';
 import { OFFER_URL, PLUS_PRICING_URL, EPLUS_URL, SUPPORT_URL } from '../../utils/links';
 import { localizePopup, translate, uiLocale } from './i18n';
 import { mountSettingsCards, openCheckoutPreferences } from './beui/settings-cards';
@@ -331,17 +331,7 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
       status(result.notice);
     } else if (result.total) {
       const {currency, minorUnits} = result.total;
-      const zeroDecimal = new Set([
-        'BIF','CLP','DJF','GNF','JPY','KMF','KRW','MGA','PYG','RWF',
-        'UGX','VND','VUV','XAF','XOF','XPF'
-      ]);
-      const digits = zeroDecimal.has(currency) ? 0 : 2;
-      const displayed = new Intl.NumberFormat(undefined, {
-        style: 'currency',
-        currency,
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits
-      }).format(minorUnits / 10 ** digits);
+      const displayed = formatCheckoutTotal(currency, minorUnits);
       status(minorUnits === 0
         ? 'Server-reported current total: '+displayed+'. Review the official checkout, renewal price and terms; activation is not verified.'
         : 'Paid checkout — server-reported current total: '+displayed+'. Review the official checkout before subscribing.');

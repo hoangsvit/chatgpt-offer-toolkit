@@ -7,7 +7,7 @@ Use the [issue chooser](https://github.com/hoangsvit/chatgpt-offer-toolkit/issue
 Use Node.js 22.12 or later. CI uses the version in `.nvmrc`. The project builds with npm and WXT.
 
 ```sh
-npm install
+npm ci
 npm run dev
 npm run dev:firefox
 ```
@@ -34,6 +34,6 @@ GitHub Actions runs validation for pull requests and pushes to `main`. Browser Z
 2. Merge to `main`. The release workflow validates and packages both browsers, creates `v<version>` at the validated commit when the tag is absent, and publishes that tag's GitHub Release.
 3. Check the generated release notes, asset list, and tag. The notes begin with [installation and update instructions](.github/release-notes.md) and include GitHub-generated changes.
 
-The workflow also supports a manual run on `main` or an existing `v<version>` tag that matches `package.json`. If a tag already exists, it must refer to the commit being released. Versions at or below the latest stable release are skipped.
+The workflow also supports a manual run on `main` or an existing `v<version>` tag that matches `package.json`. If a tag already exists, it must refer to the commit being released. Existing versions skip packaging. A manual run for the latest stable version resumes Firefox signing or rebuilds the update feed from its published XPI.
 
 Distribution is through GitHub Releases. The optional unlisted Firefox signing job can attach `firefox.xpi` and update the `firefox-updates` feed when `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` are configured. Unlisted signing produces an installable package for self-distribution without creating a public Firefox Add-ons listing.

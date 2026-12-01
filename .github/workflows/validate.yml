@@ -69,7 +69,7 @@ jobs:
           cache: npm
           cache-dependency-path: package.json
       - name: Install dependencies once
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Typecheck and unit tests
         id: tests
         run: npm run typecheck && npm test
