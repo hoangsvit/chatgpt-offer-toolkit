@@ -5,7 +5,7 @@ function harness(check,sendHook=async()=>{}){
  const win={addEventListener(){},removeEventListener(){}};win.top=win;
  const doc={visibilityState:'visible',addEventListener(){},removeEventListener(){}};
  const browser={runtime:{id:'extension-test',sendMessage:async message=>{messages.push(message);await sendHook(message);},onMessage:{addListener:fn=>{listener=fn;},removeListener:()=>{listener=undefined;}}}};
- const modules={'wxt/utils/define-content-script':{defineContentScript:x=>{definition=x;return x;}},'wxt/browser':{browser},'../utils/updates':{AUTO_CHECK_MESSAGE:'auto-update'},'../utils/session-identity':{sessionIdentity:async()=>identity},'../utils/eligibility':{checkOfferEligibility:()=>{count++;return check();}},'../utils/eligibility-badge':{BADGE_MESSAGE:'badge',CHECK_TAB_MESSAGE:'check',ELIGIBILITY_RESULT_MESSAGE:'result',ELIGIBILITY_PENDING_MESSAGE:'pending'}};
+ const modules={'wxt/utils/define-content-script':{defineContentScript:x=>{definition=x;return x;}},'wxt/browser':{browser},'../utils/updates':{AUTO_CHECK_MESSAGE:'auto-update'},'../utils/session-identity':{sessionIdentity:async()=>{if(identity instanceof Error)throw identity;return identity;}},'../utils/eligibility':{checkOfferEligibility:()=>{count++;return check();}},'../utils/eligibility-badge':{BADGE_MESSAGE:'badge',CHECK_TAB_MESSAGE:'check',ELIGIBILITY_RESULT_MESSAGE:'result',ELIGIBILITY_PENDING_MESSAGE:'pending'}};
  vm.runInNewContext(source,{exports:{},window:win,document:doc,setInterval:fn=>{interval=fn;return 1;},clearInterval(){},setTimeout,clearTimeout,require:name=>{assert.ok(modules[name],name);return modules[name];}});
  definition.main({onInvalidated:fn=>{invalidated=fn;}});
  const request=(force=false)=>new Promise(resolve=>{assert.equal(listener({type:'check',force},{id:'extension-test'},resolve),true);});
@@ -83,4 +83,14 @@ test('an old in-flight check cannot overwrite the new account result',async()=>{
  assert.equal((await h.request()).state,'not_eligible');
  finish(eligible);assert.equal((await first).state,'unknown');
  assert.equal(h.snapshot().result.state,'not_eligible');h.dispose();
+});
+
+test('failed session identity clears stale eligible badge; next successful probe retries',async()=>{
+ const h=harness(async()=>eligible);
+ await h.request();h.switchTo(new Error('offline'));
+ assert.equal((await h.request()).state,'unknown');
+ assert.equal(h.snapshot().result,null);
+ h.switchTo('account-a');
+ assert.equal((await h.request()).state,'eligible');
+ assert.equal(h.count(),2);h.dispose();
 });

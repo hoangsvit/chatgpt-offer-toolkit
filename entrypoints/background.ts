@@ -132,7 +132,8 @@ export default defineBackground(() => {
     if (revision.get(tabId) !== version) return;
     if (result) {
       fallbackChecks.delete(tabId);
-      paintEligibility(tabId,result);
+      // Content owns the latest generation; an older popup response must not repaint it.
+      await syncActiveBadge(tabId);
       return result;
     }
 

@@ -50,8 +50,11 @@ export default defineContentScript({
         try {
           const next = await sessionIdentity();
           if (stopped) return;
-          if (identity === undefined) {identity=next;return;}
-          if (identity === next) return;
+          if (identity === undefined) {identity=next;}
+          if (identity === next) {
+            if (!latest && !pending) void check().catch(()=>{});
+            return;
+          }
           identity=next;
           revision++;
           latest=null;
@@ -59,7 +62,11 @@ export default defineContentScript({
           // New generation supersedes stale in-flight responses.
           void check(true).catch(()=>{});
         } catch {
-          // Fail closed on a popup identity check; background polling may retry.
+          // Never keep an eligible badge or an in-flight result when identity cannot be verified.
+          if (!stopped && (latest || pending)) {
+            revision++;latest=null;pending=null;checking=false;
+            void browser.runtime.sendMessage({type:ELIGIBILITY_RESULT_MESSAGE,result:badge(unknown())}).catch(()=>{});
+          }
           throw Error('Session identity unavailable');
         }
       })().finally(()=>{if(probing===work) probing=null;});
