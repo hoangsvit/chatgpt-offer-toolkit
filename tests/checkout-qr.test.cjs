@@ -22,3 +22,15 @@ test('checkout QR preserves the complete URL and has a four-module quiet zone', 
   assert.notEqual(qr.path, checkoutQrMatrix(url+'different').path);
   for (const invalid of ['http://checkout.stripe.com/x','https://example.com/checkout','https://user@chatgpt.com/checkout','']) assert.throws(()=>checkoutQrMatrix(invalid));
 });
+
+test('QR also supports official Plus pricing links, not just hosted Business checkout', async () => {
+  const uqr = await import('uqr');
+  const {checkoutQrMatrix} = compile('utils/checkout-qr.ts', {'uqr':uqr,'./checkout':compile('utils/checkout.ts')});
+  const url = 'https://chatgpt.com/?cta_tab=personal&highlight_plan=plus&promo_campaign=synthetic#pricing';
+  const {data} = uqr.encode(url, {ecc:'M',border:0});
+  const expected = [];
+  data.forEach((row,y)=>row.forEach((dark,x)=>{if(dark)expected.push('M'+(x+4)+' '+(y+4)+'h1v1h-1z');}));
+  const qr = checkoutQrMatrix(url);
+  assert.equal(qr.size, data.length + 8);
+  assert.equal(qr.path, expected.join(''));
+});

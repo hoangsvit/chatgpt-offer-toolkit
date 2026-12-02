@@ -132,7 +132,7 @@ function clearCheckoutQr() {
   element('checkout-qr-image').replaceChildren();
   element('checkout-qr-error').hidden = true;
   button('qr-toggle').setAttribute('aria-expanded', 'false');
-  button('qr-toggle').textContent = translate('Scan to pay');
+  button('qr-toggle').textContent = translate('Show QR code');
 }
 function resetResult() {
   clearCheckoutQr();
@@ -349,8 +349,8 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
     }
     field('link').value = currentUrl;
     element('result').hidden = false;
-    // Plus returns an official pricing page, not a hosted payment session.
-    button('qr-toggle').hidden = plan !== 'business';
+    // Any successfully validated link can be opened on another device.
+    button('qr-toggle').hidden = false;
     if (result.notice) {
       status(result.notice);
     } else if (result.total) {
@@ -373,7 +373,7 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
   }
 });
 button('qr-toggle').addEventListener('click', () => {
-  if (!currentUrl || selectedPlan !== 'business' || element('result').hidden) return;
+  if (!currentUrl || element('result').hidden) return;
   if (!element('checkout-qr').hidden) { clearCheckoutQr(); return; }
   clearCheckoutQr();
   try {

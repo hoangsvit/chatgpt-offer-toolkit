@@ -329,22 +329,22 @@
   "extension_description": {
     "message": "查看 ChatGPT Business 优惠并生成结账链接。由 ePlus.DEV 开发。"
   },
-  "scan_to_pay": {
-    "message": "扫码付款"
-  },
   "hide_qr_code": {
     "message": "隐藏二维码"
   },
   "checkout_qr_code": {
     "message": "付款二维码"
   },
-  "scan_with_your_phone_camera_to_open_the_official_checkout_sign_in_to_the_same_account_if_prompted": {
-    "message": "使用手机相机扫码打开官方付款页面。如有提示，请登录同一账号。"
-  },
   "keep_this_checkout_link_and_qr_code_private_review_the_total_and_renewal_terms_before_paying": {
     "message": "请妥善保管付款链接和二维码。付款前请核对总金额和续订条款。"
   },
   "unable_to_create_qr_code_use_copy_link_or_open_checkout_instead": {
     "message": "无法生成二维码。请使用复制链接或打开付款页面。"
+  },
+  "show_qr_code": {
+    "message": "显示二维码"
+  },
+  "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
+    "message": "使用手机相机扫码打开此链接。如有提示，请登录同一账号。"
   }
 }

@@ -329,22 +329,22 @@
   "extension_description": {
     "message": "Vérifiez les offres et créez des liens de paiement ChatGPT Business. Par ePlus.DEV."
   },
-  "scan_to_pay": {
-    "message": "Scanner pour payer"
-  },
   "hide_qr_code": {
     "message": "Masquer le code QR"
   },
   "checkout_qr_code": {
     "message": "Code QR de paiement"
   },
-  "scan_with_your_phone_camera_to_open_the_official_checkout_sign_in_to_the_same_account_if_prompted": {
-    "message": "Scannez avec la caméra de votre téléphone pour ouvrir la page de paiement officielle. Connectez-vous au même compte si nécessaire."
-  },
   "keep_this_checkout_link_and_qr_code_private_review_the_total_and_renewal_terms_before_paying": {
     "message": "Gardez le lien de paiement et le code QR privés. Vérifiez le total et les conditions de renouvellement avant de payer."
   },
   "unable_to_create_qr_code_use_copy_link_or_open_checkout_instead": {
     "message": "Impossible de créer le code QR. Utilisez Copier le lien ou Ouvrir le paiement."
+  },
+  "show_qr_code": {
+    "message": "Afficher le code QR"
+  },
+  "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
+    "message": "Scannez avec la caméra de votre téléphone pour ouvrir ce lien. Connectez-vous au même compte si nécessaire."
   }
 }

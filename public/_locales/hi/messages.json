@@ -329,22 +329,22 @@
   "extension_description": {
     "message": "ChatGPT Business ऑफ़र जाँचें और चेकआउट लिंक बनाएँ। ePlus.DEV द्वारा निर्मित।"
   },
-  "scan_to_pay": {
-    "message": "भुगतान के लिए स्कैन करें"
-  },
   "hide_qr_code": {
     "message": "QR कोड छिपाएँ"
   },
   "checkout_qr_code": {
     "message": "भुगतान का QR कोड"
   },
-  "scan_with_your_phone_camera_to_open_the_official_checkout_sign_in_to_the_same_account_if_prompted": {
-    "message": "आधिकारिक भुगतान पेज खोलने के लिए फ़ोन के कैमरे से स्कैन करें। कहे जाने पर उसी खाते में साइन इन करें।"
-  },
   "keep_this_checkout_link_and_qr_code_private_review_the_total_and_renewal_terms_before_paying": {
     "message": "भुगतान लिंक और QR कोड निजी रखें। भुगतान से पहले कुल राशि और नवीनीकरण की शर्तें जाँचें।"
   },
   "unable_to_create_qr_code_use_copy_link_or_open_checkout_instead": {
     "message": "QR कोड नहीं बना सके। लिंक कॉपी करें या भुगतान पेज खोलें।"
+  },
+  "show_qr_code": {
+    "message": "QR कोड दिखाएँ"
+  },
+  "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
+    "message": "इस लिंक को खोलने के लिए फ़ोन के कैमरे से स्कैन करें। कहे जाने पर उसी खाते में साइन इन करें।"
   }
 }
