@@ -328,5 +328,23 @@
   },
   "extension_description": {
     "message": "Generate ChatGPT Business promotional checkout links, visit the official offer page, and manage updates. Built by ePlus.DEV."
+  },
+  "scan_to_pay": {
+    "message": "Scan to pay"
+  },
+  "hide_qr_code": {
+    "message": "Hide QR code"
+  },
+  "checkout_qr_code": {
+    "message": "Checkout QR code"
+  },
+  "scan_with_your_phone_camera_to_open_the_official_checkout_sign_in_to_the_same_account_if_prompted": {
+    "message": "Scan with your phone camera to open the official checkout. Sign in to the same account if prompted."
+  },
+  "keep_this_checkout_link_and_qr_code_private_review_the_total_and_renewal_terms_before_paying": {
+    "message": "Keep this checkout link and QR code private. Review the total and renewal terms before paying."
+  },
+  "unable_to_create_qr_code_use_copy_link_or_open_checkout_instead": {
+    "message": "Unable to create QR code. Use Copy link or Open checkout instead."
   }
 }

@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser';
 import { validateConfig, validCheckoutUrl, requestCheckout } from '../../utils/checkout';
 import type { CheckoutConfig, CheckoutResult } from '../../utils/checkout';
 import './style.css';
+import { checkoutQrMatrix } from '../../utils/checkout-qr';
 import { mountBeui, enhanceFormControls, syncBeuiSwitches, syncBillingSelects } from './beui/islands';
 import { reviewCheckoutPrice } from '../../utils/checkout-price';
 import type { PriceReview } from '../../utils/checkout-price';
@@ -126,7 +127,16 @@ function status(message: string) {
   node.textContent = translate(message);
   node.hidden = !message;
 }
+function clearCheckoutQr() {
+  element('checkout-qr').hidden = true;
+  element('checkout-qr-image').replaceChildren();
+  element('checkout-qr-error').hidden = true;
+  button('qr-toggle').setAttribute('aria-expanded', 'false');
+  button('qr-toggle').textContent = translate('Scan to pay');
+}
 function resetResult() {
+  clearCheckoutQr();
+  button('qr-toggle').hidden = true;
   currentUrl = null;
   field('link').value = '';
   element('result').hidden = true;
@@ -327,6 +337,8 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
     }
     field('link').value = currentUrl;
     element('result').hidden = false;
+    // Plus returns an official pricing page, not a hosted payment session.
+    button('qr-toggle').hidden = plan !== 'business';
     if (result.notice) {
       status(result.notice);
     } else if (result.total) {
@@ -346,6 +358,32 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
     for (const id of controls) element<HTMLInputElement | HTMLButtonElement>(id).disabled = false;
     field('workspace').disabled = field('seats').disabled = plan === 'personal';
     syncSeats();
+  }
+});
+button('qr-toggle').addEventListener('click', () => {
+  if (!currentUrl || selectedPlan !== 'business' || element('result').hidden) return;
+  if (!element('checkout-qr').hidden) { clearCheckoutQr(); return; }
+  clearCheckoutQr();
+  try {
+    const { size, path } = checkoutQrMatrix(currentUrl);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 '+size+' '+size);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', translate('Checkout QR code'));
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    const paper = document.createElementNS(ns, 'rect');
+    paper.setAttribute('width', String(size)); paper.setAttribute('height', String(size));
+    paper.setAttribute('fill', '#fff');
+    const ink = document.createElementNS(ns, 'path');
+    ink.setAttribute('d', path); ink.setAttribute('fill', '#000');
+    svg.append(paper, ink);
+    element('checkout-qr-image').append(svg);
+    element('checkout-qr').hidden = false;
+    button('qr-toggle').setAttribute('aria-expanded', 'true');
+    button('qr-toggle').textContent = translate('Hide QR code');
+  } catch {
+    element('checkout-qr-error').hidden = false;
   }
 });
 button('copy').addEventListener('click', async () => {

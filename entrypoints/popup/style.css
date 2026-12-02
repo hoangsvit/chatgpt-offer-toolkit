@@ -195,3 +195,12 @@ footer button{font-size:11px;font-weight:550}
 body{font-size:13px;-webkit-font-smoothing:antialiased}
 
 .account-results{display:grid;gap:6px;padding:8px 0 4px}
+
+/* BeUI-inspired QR reveal; preserve full square modules for dense payment URLs. */
+.checkout-qr-toggle{margin-top:8px}
+.checkout-qr{margin-top:10px;text-align:center;border:1px solid var(--border);border-radius:10px;padding:10px}
+#checkout-qr-image{width:min(100%,296px);margin:0 auto;background:#fff;border-radius:8px;overflow:hidden}
+#checkout-qr-image svg{display:block;width:100%;height:auto;animation:checkout-qr-reveal .22s ease-out}
+.checkout-qr .hint{margin:8px 0 0}
+@keyframes checkout-qr-reveal{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#checkout-qr-image svg{animation:none}}

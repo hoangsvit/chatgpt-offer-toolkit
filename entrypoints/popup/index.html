@@ -67,7 +67,7 @@
 <div id="beui-generate"></div>
 <p id="checkout-eligibility-hint" class="hint" hidden>Coupon eligibility required.</p>
 <p id="status" role="status" aria-live="polite" hidden></p>
-<section id="result" hidden><label for="link">Checkout link</label><input id="link" readonly><div class="grid result-actions"><button id="copy" type="button" class="secondary">Copy link</button><button id="open" type="button" class="primary">Open checkout</button></div></section>
+<section id="result" hidden><label for="link">Checkout link</label><input id="link" readonly><div class="grid result-actions"><button id="copy" type="button" class="secondary">Copy link</button><button id="open" type="button" class="primary">Open checkout</button></div><button id="qr-toggle" type="button" class="secondary checkout-qr-toggle" aria-expanded="false" aria-controls="checkout-qr" hidden>Scan to pay</button><div id="checkout-qr" class="checkout-qr" hidden><div id="checkout-qr-image"></div><p class="hint">Scan with your phone camera to open the official checkout. Sign in to the same account if prompted.</p><p class="hint">Keep this checkout link and QR code private. Review the total and renewal terms before paying.</p></div><p id="checkout-qr-error" class="hint" role="status" hidden>Unable to create QR code. Use Copy link or Open checkout instead.</p></section>
 </section>
 <details class="advanced eligibility-section" id="price-panel" hidden><summary>Checkout price review <span id="price-state" data-state="unknown">Price unknown</span></summary>
 <div class="update-row"><span>Displayed due today</span><strong id="price-amount">—</strong></div>

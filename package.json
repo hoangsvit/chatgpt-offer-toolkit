@@ -39,6 +39,7 @@
     "motion": "12.23.12",
     "lucide-react": "0.468.0",
     "clsx": "2.1.1",
-    "tailwind-merge": "3.3.1"
+    "tailwind-merge": "3.3.1",
+    "uqr": "0.1.2"
   }
 }
