@@ -12,19 +12,40 @@ function authorization(issuer, secret) {
   return 'JWT ' + payload + '.' + createHmac('sha256', secret).update(payload).digest('base64url');
 }
 
-// Only a confirmed initial 404 permits a new submission. All other failures
-// stop the job so a transient AMO error cannot trigger duplicate signing.
+// Enumerate the authenticated developer's full version list. A detail 404
+// can hide an existing unlisted submission, so it never authorizes signing.
 export async function recoverSignedXpi({id, version, issuer, secret, fetcher=fetch, delay=sleep, attempts=30}) {
   if (!id || !version || !issuer || !secret) throw Error('Missing AMO recovery configuration');
-  const endpoint = origin + '/api/v5/addons/addon/' + encodeURIComponent(id) + '/versions/' + encodeURIComponent(version) + '/';
+  const endpoint = origin + '/api/v5/addons/addon/' + encodeURIComponent(id) + '/versions/';
   const request = (url, redirect='error') => fetcher(url, {
     headers:{Authorization:authorization(issuer,secret)},redirect,signal:AbortSignal.timeout(30_000)
   });
+  async function lookup() {
+    let page = new URL(endpoint);
+    page.searchParams.set('filter','all_with_unlisted');
+    page.searchParams.set('page_size','50');
+    const visited = new Set();
+    while (page) {
+      if (page.origin !== origin || page.pathname !== new URL(endpoint).pathname ||
+          page.searchParams.get('filter') !== 'all_with_unlisted' || visited.has(page.href) || visited.size >= 200) {
+        throw Error('Unexpected AMO pagination');
+      }
+      visited.add(page.href);
+      const response = await request(page.href);
+      if (!response.ok) throw Error('AMO version lookup failed: HTTP '+response.status);
+      const body = await response.json();
+      if (!Array.isArray(body.results) || !Object.hasOwn(body,'next') ||
+          !(body.next === null || typeof body.next === 'string')) throw Error('Invalid AMO version list');
+      const found = body.results.find(item => item?.version === version);
+      if (found) return found;
+      page = body.next === null ? null : new URL(body.next, page);
+    }
+    return null;
+  }
   for (let attempt=0; attempt<attempts; attempt++) {
-    const response = await request(endpoint);
-    if (response.status === 404 && attempt === 0) return null;
-    if (!response.ok) throw Error('AMO version lookup failed: HTTP '+response.status);
-    const data = await response.json();
+    const data = await lookup();
+    if (!data && attempt === 0) return null;
+    if (!data) throw Error('Existing AMO version disappeared during recovery');
     if (data.version !== version || data.channel !== 'unlisted' || data.is_disabled === true || !data.file) throw Error('AMO version is not the expected active unlisted release');
     const file = data.file;
     if (file.status === 'public') {

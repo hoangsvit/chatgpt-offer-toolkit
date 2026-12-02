@@ -18,18 +18,26 @@ async function run(responses,overrides={}) {
   return {result,calls};
 }
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status});
-test('only missing version allows first-time signing',async()=>{
-  assert.deepEqual(await run([json({},404)]),{result:null,calls:1});
-  for(const code of [401,403,429,500])await assert.rejects(run([json({},code)]),/lookup failed/);
+const list=(...results)=>json({results,next:null});
+test('only an authenticated full list without the version allows signing',async()=>{
+  assert.deepEqual(await run([list()]),{result:null,calls:1});
+  for(const code of [401,403,404,429,500])await assert.rejects(run([json({},code)]),/lookup failed/);
 });
 test('recover existing approved version, or poll pending version before downloading',async()=>{
-  assert.deepEqual(await run([json(approved),new Response(bytes)]),{result:bytes,calls:2});
-  assert.deepEqual(await run([json(pending),json(approved),new Response(bytes)]),{result:bytes,calls:3});
-  await assert.rejects(run([json(pending),json(pending)]),/not approved/);
-  await assert.rejects(run([json(pending),json({},404)]),/lookup failed/);
+  assert.deepEqual(await run([list(approved),new Response(bytes)]),{result:bytes,calls:2});
+  assert.deepEqual(await run([list(pending),list(approved),new Response(bytes)]),{result:bytes,calls:3});
+  await assert.rejects(run([list(pending),list(pending)]),/not approved/);
+  await assert.rejects(run([list(pending),json({},404)]),/lookup failed/);
 });
 test('reject invalid downloads or wrong release metadata',async()=>{
-  await assert.rejects(run([json(approved),new Response('wrong bytes')]),/hash mismatch/);
-  await assert.rejects(run([json({...approved,version:'9.9.9'})]),/expected active/);
-  await assert.rejects(run([json({...approved,file:{...approved.file,url:'https://example.com/xpi'}})]),/Unexpected AMO/);
+  await assert.rejects(run([list(approved),new Response('wrong bytes')]),/hash mismatch/);
+  await assert.rejects(run([list({...approved,channel:'listed'})]),/expected active/);
+  await assert.rejects(run([list({...approved,file:{...approved.file,url:'https://example.com/xpi'}})]),/Unexpected AMO/);
+});
+
+test('follow all pages before concluding a version is absent',async()=>{
+  const next='https://addons.mozilla.org/api/v5/addons/addon/test%40example.com/versions/?filter=all_with_unlisted&page=2';
+  assert.deepEqual(await run([json({results:[],next}),list(approved),new Response(bytes)]),{result:bytes,calls:3});
+  await assert.rejects(run([json({results:[],next:'https://example.com/versions/'})]),/pagination/);
+  await assert.rejects(run([json({results:[]})]),/Invalid AMO version list/);
 });
