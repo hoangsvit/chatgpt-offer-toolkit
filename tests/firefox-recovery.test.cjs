@@ -41,3 +41,15 @@ test('follow all pages before concluding a version is absent',async()=>{
   await assert.rejects(run([json({results:[],next:'https://example.com/versions/'})]),/pagination/);
   await assert.rejects(run([json({results:[]})]),/Invalid AMO version list/);
 });
+
+test('malformed entries cannot authorize a new AMO submission',async()=>{
+  for(const entry of [null,{},[],{version:null},{version:''},{version:' '},{version:123},{version:' 1.2.3 '}]) {
+    await assert.rejects(run([list(entry)]),/Invalid AMO version list entry/);
+  }
+  await assert.rejects(run([list(approved,{})]),/Invalid AMO version list entry/);
+  await assert.rejects(run([json(null)]),/Invalid AMO version list/);
+  await assert.rejects(run([json({results:[],next:''})]),/Invalid AMO version list/);
+});
+test('disabled AMO files fail immediately without waiting or resubmitting',async()=>{
+  await assert.rejects(run([list({...approved,file:{status:'disabled'}})],{delay:async()=>assert.fail('disabled file must not be polled')}),/version file is disabled/);
+});

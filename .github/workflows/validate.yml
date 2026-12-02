@@ -67,7 +67,7 @@ jobs:
           node-version-file: '.nvmrc'
           check-latest: false
           cache: npm
-          cache-dependency-path: package.json
+          cache-dependency-path: package-lock.json
       - name: Install dependencies once
         run: npm ci --no-audit --no-fund
       - name: Typecheck and unit tests

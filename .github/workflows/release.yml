@@ -128,7 +128,10 @@ jobs:
           node .release-tools/scripts/recover-firefox-xpi.mjs firefox-build/manifest.json dist/firefox.xpi
           if [[ ! -f dist/firefox.xpi ]]; then
             git archive --format=zip --output=source.zip HEAD
-            npx --yes web-ext@8 sign --channel=unlisted --source-dir=firefox-build --artifacts-dir=signed --upload-source-code=source.zip
+            if ! npx --yes web-ext@8 sign --channel=unlisted --source-dir=firefox-build --artifacts-dir=signed --upload-source-code=source.zip; then
+              echo "::error::Firefox signing failed. Inspect the web-ext error and AMO version history. Deleted version numbers cannot be reused; if AMO rejects a duplicate deleted version, publish a new version instead. If a submission is pending, resume after approval."
+              exit 1
+            fi
             find signed -name '*.xpi' -type f -print
             test "$(find signed -name '*.xpi' -type f | wc -l)" -eq 1
             cp "$(find signed -name '*.xpi' -type f)" dist/firefox.xpi

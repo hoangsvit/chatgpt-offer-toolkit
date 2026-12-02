@@ -34,9 +34,15 @@ export async function recoverSignedXpi({id, version, issuer, secret, fetcher=fet
       const response = await request(page.href);
       if (!response.ok) throw Error('AMO version lookup failed: HTTP '+response.status);
       const body = await response.json();
-      if (!Array.isArray(body.results) || !Object.hasOwn(body,'next') ||
-          !(body.next === null || typeof body.next === 'string')) throw Error('Invalid AMO version list');
-      const found = body.results.find(item => item?.version === version);
+      if (!body || typeof body !== 'object' || !Array.isArray(body.results) || !Object.hasOwn(body,'next') ||
+          !(body.next === null || (typeof body.next === 'string' && body.next.trim()))) throw Error('Invalid AMO version list');
+      for (const item of body.results) {
+        if (!item || typeof item !== 'object' || Array.isArray(item) ||
+            typeof item.version !== 'string' || !item.version.trim() || item.version !== item.version.trim()) {
+          throw Error('Invalid AMO version list entry');
+        }
+      }
+      const found = body.results.find(item => item.version === version);
       if (found) return found;
       page = body.next === null ? null : new URL(body.next, page);
     }
@@ -60,7 +66,8 @@ export async function recoverSignedXpi({id, version, issuer, secret, fetcher=fet
       if (createHash('sha256').update(bytes).digest('hex') !== match[1].toLowerCase()) throw Error('AMO XPI hash mismatch');
       return bytes;
     }
-    if (!['unreviewed','disabled'].includes(file.status)) throw Error('Unexpected AMO version status');
+    if (file.status === 'disabled') throw Error('AMO version file is disabled; resolve its status on AMO or release a new version.');
+    if (file.status !== 'unreviewed') throw Error('Unexpected AMO version status');
     if (attempt+1<attempts) await delay(30_000);
   }
   throw Error('Existing AMO version is not approved yet; resume the workflow after approval. No duplicate submission was made.');
