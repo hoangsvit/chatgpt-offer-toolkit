@@ -328,5 +328,23 @@
   },
   "extension_description": {
     "message": "ChatGPT Businessの特典を確認し、決済リンクを作成します。開発元はePlus.DEVです。"
+  },
+  "scan_to_pay": {
+    "message": "スキャンして支払う"
+  },
+  "hide_qr_code": {
+    "message": "QRコードを非表示"
+  },
+  "checkout_qr_code": {
+    "message": "決済用QRコード"
+  },
+  "scan_with_your_phone_camera_to_open_the_official_checkout_sign_in_to_the_same_account_if_prompted": {
+    "message": "スマートフォンのカメラでスキャンして公式決済ページを開きます。求められた場合は同じアカウントでログインしてください。"
+  },
+  "keep_this_checkout_link_and_qr_code_private_review_the_total_and_renewal_terms_before_paying": {
+    "message": "決済リンクとQRコードは他人と共有しないでください。支払い前に合計金額と更新条件を確認してください。"
+  },
+  "unable_to_create_qr_code_use_copy_link_or_open_checkout_instead": {
+    "message": "QRコードを作成できません。リンクをコピーするか決済ページを開いてください。"
   }
 }

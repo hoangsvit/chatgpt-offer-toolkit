@@ -328,5 +328,23 @@
   },
   "extension_description": {
     "message": "Consulta ofertas y genera enlaces de pago de ChatGPT Business. Creado por ePlus.DEV."
+  },
+  "scan_to_pay": {
+    "message": "Escanear para pagar"
+  },
+  "hide_qr_code": {
+    "message": "Ocultar código QR"
+  },
+  "checkout_qr_code": {
+    "message": "Código QR de pago"
+  },
+  "scan_with_your_phone_camera_to_open_the_official_checkout_sign_in_to_the_same_account_if_prompted": {
+    "message": "Escanea con la cámara de tu teléfono para abrir la página de pago oficial. Inicia sesión en la misma cuenta si se solicita."
+  },
+  "keep_this_checkout_link_and_qr_code_private_review_the_total_and_renewal_terms_before_paying": {
+    "message": "Mantén en privado el enlace de pago y el código QR. Revisa el total y las condiciones de renovación antes de pagar."
+  },
+  "unable_to_create_qr_code_use_copy_link_or_open_checkout_instead": {
+    "message": "No se pudo crear el código QR. Usa Copiar enlace o Abrir pago."
   }
 }
