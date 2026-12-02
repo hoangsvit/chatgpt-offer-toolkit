@@ -96,6 +96,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: refs/tags/${{ needs.release.outputs.tag }}
+      - name: Check out current workflow recovery tools
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .release-tools
+          persist-credentials: false
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: '.nvmrc'
@@ -119,11 +125,14 @@ jobs:
         run: |
           mkdir -p firefox-build signed
           unzip -q dist/firefox-unsigned.zip -d firefox-build
-          git archive --format=zip --output=source.zip HEAD
-          npx --yes web-ext@8 sign --channel=unlisted --source-dir=firefox-build --artifacts-dir=signed --upload-source-code=source.zip
-          find signed -name '*.xpi' -type f -print
-          test "$(find signed -name '*.xpi' -type f | wc -l)" -eq 1
-          cp "$(find signed -name '*.xpi' -type f)" dist/firefox.xpi
+          node .release-tools/scripts/recover-firefox-xpi.mjs firefox-build/manifest.json dist/firefox.xpi
+          if [[ ! -f dist/firefox.xpi ]]; then
+            git archive --format=zip --output=source.zip HEAD
+            npx --yes web-ext@8 sign --channel=unlisted --source-dir=firefox-build --artifacts-dir=signed --upload-source-code=source.zip
+            find signed -name '*.xpi' -type f -print
+            test "$(find signed -name '*.xpi' -type f | wc -l)" -eq 1
+            cp "$(find signed -name '*.xpi' -type f)" dist/firefox.xpi
+          fi
           gh release upload "$RELEASE_TAG" dist/firefox.xpi
       - name: Publish native Firefox update
         if: steps.assets.outputs.ready == 'true' || steps.assets.outputs.sign == 'true'

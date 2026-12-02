@@ -1,0 +1,62 @@
+import { createHmac, createHash, randomUUID } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
+
+const origin = 'https://addons.mozilla.org';
+const b64 = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+function authorization(issuer, secret) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = b64({alg:'HS256',typ:'JWT'}) + '.' + b64({iss:issuer,jti:randomUUID(),iat:now,exp:now+60});
+  return 'JWT ' + payload + '.' + createHmac('sha256', secret).update(payload).digest('base64url');
+}
+
+// Only a confirmed initial 404 permits a new submission. All other failures
+// stop the job so a transient AMO error cannot trigger duplicate signing.
+export async function recoverSignedXpi({id, version, issuer, secret, fetcher=fetch, delay=sleep, attempts=30}) {
+  if (!id || !version || !issuer || !secret) throw Error('Missing AMO recovery configuration');
+  const endpoint = origin + '/api/v5/addons/addon/' + encodeURIComponent(id) + '/versions/' + encodeURIComponent(version) + '/';
+  const request = (url, redirect='error') => fetcher(url, {
+    headers:{Authorization:authorization(issuer,secret)},redirect,signal:AbortSignal.timeout(30_000)
+  });
+  for (let attempt=0; attempt<attempts; attempt++) {
+    const response = await request(endpoint);
+    if (response.status === 404 && attempt === 0) return null;
+    if (!response.ok) throw Error('AMO version lookup failed: HTTP '+response.status);
+    const data = await response.json();
+    if (data.version !== version || data.channel !== 'unlisted' || data.is_disabled === true || !data.file) throw Error('AMO version is not the expected active unlisted release');
+    const file = data.file;
+    if (file.status === 'public') {
+      const url = new URL(file.url);
+      if (url.origin !== origin || url.username || url.password) throw Error('Unexpected AMO download URL');
+      const match = /^sha256:([a-f0-9]{64})$/i.exec(file.hash ?? '');
+      if (!match) throw Error('AMO did not provide a SHA-256 hash');
+      // fetch strips Authorization on a cross-origin redirect.
+      const download = await request(url.href, 'follow');
+      if (!download.ok) throw Error('AMO XPI download failed: HTTP '+download.status);
+      const bytes = Buffer.from(await download.arrayBuffer());
+      if (createHash('sha256').update(bytes).digest('hex') !== match[1].toLowerCase()) throw Error('AMO XPI hash mismatch');
+      return bytes;
+    }
+    if (!['unreviewed','disabled'].includes(file.status)) throw Error('Unexpected AMO version status');
+    if (attempt+1<attempts) await delay(30_000);
+  }
+  throw Error('Existing AMO version is not approved yet; resume the workflow after approval. No duplicate submission was made.');
+}
+
+async function main() {
+  const [manifestPath, output] = process.argv.slice(2);
+  const manifest = JSON.parse(await readFile(manifestPath,'utf8'));
+  const id = manifest.browser_specific_settings?.gecko?.id ?? manifest.applications?.gecko?.id;
+  const bytes = await recoverSignedXpi({id,version:manifest.version,issuer:process.env.WEB_EXT_API_KEY,secret:process.env.WEB_EXT_API_SECRET});
+  if (!bytes) { console.log('No existing AMO version; proceed with initial signing.'); return; }
+  await writeFile(output,bytes,{flag:'wx'});
+  const recovered = JSON.parse(execFileSync('unzip',['-p',output,'manifest.json'],{encoding:'utf8'}));
+  const recoveredId = recovered.browser_specific_settings?.gecko?.id ?? recovered.applications?.gecko?.id;
+  if (recovered.version !== manifest.version || recoveredId !== id) throw Error('Recovered XPI manifest mismatch');
+  const names = execFileSync('unzip',['-Z1',output],{encoding:'utf8'}).split(/\r?\n/);
+  if (!names.some(name => /^META-INF\/.*\.(rsa|ec|p7s)$/i.test(name))) throw Error('Recovered archive lacks Mozilla signature files');
+  console.log('Recovered the approved AMO XPI.');
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
