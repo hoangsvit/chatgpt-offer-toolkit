@@ -328,5 +328,23 @@
   },
   "extension_description": {
     "message": "Semak tawaran ChatGPT Business dan cipta pautan pembayaran. Dibina oleh ePlus.DEV."
+  },
+  "hide_qr_code": {
+    "message": "Sembunyikan kod QR"
+  },
+  "checkout_qr_code": {
+    "message": "Kod QR pembayaran"
+  },
+  "keep_this_checkout_link_and_qr_code_private_review_the_total_and_renewal_terms_before_paying": {
+    "message": "Pastikan pautan pembayaran dan kod QR kekal peribadi. Semak jumlah dan terma pembaharuan sebelum membayar."
+  },
+  "unable_to_create_qr_code_use_copy_link_or_open_checkout_instead": {
+    "message": "Tidak dapat mencipta kod QR. Gunakan Salin pautan atau Buka pembayaran."
+  },
+  "show_qr_code": {
+    "message": "Paparkan kod QR"
+  },
+  "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
+    "message": "Imbas dengan kamera telefon untuk membuka pautan ini. Log masuk ke akaun yang sama jika diminta."
   }
 }

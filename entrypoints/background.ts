@@ -132,16 +132,13 @@ export default defineBackground(() => {
     if (revision.get(tabId) !== version) return;
     if (result) {
       fallbackChecks.delete(tabId);
-      paintEligibility(tabId,result);
+      // Content owns the latest generation; an older popup response must not repaint it.
+      await syncActiveBadge(tabId);
       return result;
     }
 
     const cached = fallbackChecks.get(tabId);
     if (cached?.pending) return cached.pending;
-    if (!force && cached?.result) {
-      paintEligibility(tabId,cached.result);
-      return cached.result;
-    }
 
     const entry: FallbackCheck = {};
     fallbackChecks.set(tabId,entry);
@@ -197,6 +194,7 @@ export default defineBackground(() => {
     if(sender.id!==browser.runtime.id || sender.frameId!==0 || sender.tab?.id==null || !isChatGPTUrl(sender.url)) return false;
     if(message?.type!==ELIGIBILITY_PENDING_MESSAGE && message?.type!==ELIGIBILITY_RESULT_MESSAGE) return false;
     const tabId=sender.tab.id;
+    if (message.type===ELIGIBILITY_PENDING_MESSAGE) fallbackChecks.delete(tabId);
     const version=tabRevision(tabId);
     void (async()=>{
       const tab=await browser.tabs.get(tabId);
