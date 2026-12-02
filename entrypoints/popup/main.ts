@@ -313,6 +313,18 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
       status('Check offer eligibility in the current ChatGPT tab before generating checkout.');
       return;
     }
+    // Revalidate the current account immediately before creating a checkout.
+    const verified = await browser.runtime.sendMessage({type:CHECK_POPUP_MESSAGE,tabId,force:true}) as EligibilityResult | undefined;
+    const campaign = plan === 'personal' ? verified?.plus : verified;
+    accountLabel = verified?.accountLabel;
+    eligibleTabIds.business = verified?.state === 'eligible' && verified.campaign === 'assigned' ? tabId : null;
+    eligibleTabIds.personal = verified?.plus?.state === 'eligible' && verified.plus.campaign === 'assigned' ? tabId : null;
+    renderEligibility(verified);
+    if (campaign?.state !== 'eligible' || campaign.campaign !== 'assigned') {
+      eligibleTabIds[plan]=null;
+      status('Check offer eligibility in the current ChatGPT tab before generating checkout.');
+      return;
+    }
     const [response] = await browser.scripting.executeScript({target:{tabId},func:requestCheckout,args:[config]});
     const result = response?.result as CheckoutResult | undefined;
     if (!result?.url) {
