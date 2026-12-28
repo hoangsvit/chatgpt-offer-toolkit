@@ -128,7 +128,7 @@ export function mountBeui(submit:()=>void) {
 const buttonSpecs = {
   'plan-business': {icon:UsersRound, variant:'ghost', size:'sm'},
   'plan-personal': {icon:UserRound, variant:'ghost', size:'sm'},
-  'plus-pricing': {icon:ExternalLink, variant:'ghost', size:'sm', tooltip:'Open the official ChatGPT pricing page.'},
+  'plus-pricing': {icon:ExternalLink, variant:'ghost', size:'sm', tooltip:'Open the official ChatGPT offer page.'},
   'view-offer': {icon:ArrowLeft, variant:'ghost', size:'icon'},
   'view-settings': {icon:Settings2, variant:'outline', size:'icon'},
   'official': {icon:ArrowUpRight, variant:'ghost', size:'sm', tooltip:'Open the official ChatGPT offer page.'},

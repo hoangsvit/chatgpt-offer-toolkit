@@ -346,5 +346,11 @@
   },
   "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
     "message": "Imbas dengan kamera telefon untuk membuka pautan ini. Log masuk ke akaun yang sama jika diminta."
+  },
+  "5_standard_seats_for_eligible_accounts": {
+    "message": "5 tempat duduk standard untuk akaun yang layak."
+  },
+  "1_month_free_for_eligible_accounts": {
+    "message": "Percuma 1 bulan untuk akaun yang layak."
   }
 }

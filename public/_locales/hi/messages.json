@@ -346,5 +346,11 @@
   },
   "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
     "message": "इस लिंक को खोलने के लिए फ़ोन के कैमरे से स्कैन करें। कहे जाने पर उसी खाते में साइन इन करें।"
+  },
+  "5_standard_seats_for_eligible_accounts": {
+    "message": "पात्र खातों के लिए 5 स्टैंडर्ड सीटें।"
+  },
+  "1_month_free_for_eligible_accounts": {
+    "message": "पात्र खातों के लिए 1 महीना मुफ़्त।"
   }
 }
