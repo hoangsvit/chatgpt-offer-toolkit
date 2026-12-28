@@ -346,5 +346,11 @@
   },
   "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
     "message": "Scannez avec la caméra de votre téléphone pour ouvrir ce lien. Connectez-vous au même compte si nécessaire."
+  },
+  "5_standard_seats_for_eligible_accounts": {
+    "message": "5 places standard pour les comptes éligibles."
+  },
+  "1_month_free_for_eligible_accounts": {
+    "message": "1 mois gratuit pour les comptes éligibles."
   }
 }

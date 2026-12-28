@@ -23,3 +23,10 @@ test('Generate validates required fields, opens settings if needed, and uses the
   assert.match(source, /executeScript\(\{target:\{tabId\},func:requestCheckout,args:\[config\]\}\)/);
   assert.match(source, /tabs\.create\(\{url: OFFER_URL\}\)/);
 });
+
+test('both public promo links are available independently of the verified checkout flow', () => {
+  assert.match(html, /<h2>1 month free<\/h2><p>5 standard seats for eligible accounts\.<\/p>/);
+  assert.match(html, /<h2>ChatGPT Plus<\/h2>\s*<p>1 month free for eligible accounts\.<\/p>/);
+  assert.match(source, /button\('plus-pricing'\)\.addEventListener\('click',\(\)=>openUrl\(PLUS_OFFER_URL\)\)/);
+  assert.match(source, /button\('official'\)\.addEventListener\('click',[\s\S]*?browser\.tabs\.create\(\{url: OFFER_URL\}\)/);
+});

@@ -346,5 +346,11 @@
   },
   "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
     "message": "Pindai dengan kamera ponsel untuk membuka tautan ini. Masuk ke akun yang sama jika diminta."
+  },
+  "5_standard_seats_for_eligible_accounts": {
+    "message": "5 kursi standar untuk akun yang memenuhi syarat."
+  },
+  "1_month_free_for_eligible_accounts": {
+    "message": "Gratis 1 bulan untuk akun yang memenuhi syarat."
   }
 }

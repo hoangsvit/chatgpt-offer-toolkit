@@ -346,5 +346,11 @@
   },
   "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
     "message": "スマートフォンのカメラでスキャンしてこのリンクを開きます。求められた場合は同じアカウントでログインしてください。"
+  },
+  "5_standard_seats_for_eligible_accounts": {
+    "message": "対象アカウントは標準シート5席。"
+  },
+  "1_month_free_for_eligible_accounts": {
+    "message": "対象アカウントは1か月無料。"
   }
 }

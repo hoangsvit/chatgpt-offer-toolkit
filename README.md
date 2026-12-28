@@ -31,6 +31,13 @@ Download the package for your browser from **Assets** on GitHub Releases.
    - **Business** uses the workspace name, seats, billing country, and currency in **Settings**. When eligible, select **Generate checkout link**.
 4. Review the amount due today and renewal terms on the official checkout before paying.
 
+### Official promotional links
+
+- [ChatGPT Plus — first month free](https://chatgpt.com/explore/plus?promo_campaign=plus-1-month-free)
+- [ChatGPT Business — 5 standard seats free in the first month](https://chatgpt.com/?promo_campaign=team-1-month-free)
+
+These offers depend on account eligibility and campaign availability. Opening a promotional link does not confirm eligibility, seat coverage, or the amount due today. The extension keeps the existing verified checkout flow and provides these links separately.
+
 ### Toolbar badge
 
 | Badge | Color | Meaning |

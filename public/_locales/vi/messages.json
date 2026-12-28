@@ -346,5 +346,11 @@
   },
   "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
     "message": "Quét bằng camera điện thoại để mở liên kết này. Đăng nhập cùng tài khoản nếu được yêu cầu."
+  },
+  "5_standard_seats_for_eligible_accounts": {
+    "message": "5 chỗ tiêu chuẩn cho tài khoản đủ điều kiện."
+  },
+  "1_month_free_for_eligible_accounts": {
+    "message": "Miễn phí 1 tháng cho tài khoản đủ điều kiện."
   }
 }
