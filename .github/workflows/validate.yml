@@ -14,6 +14,7 @@ jobs:
     name: Type Check, Test & Build
     timeout-minutes: 15
     outputs:
+      playwright: ${{ steps.version.outputs.playwright }}
       popup: ${{ steps.popup.outputs.run }}
     runs-on: ubuntu-24.04
     permissions:
@@ -85,6 +86,12 @@ jobs:
           node scripts/check-manifest.mjs chrome
           npx --no-install wxt build -b firefox --mv3
           node scripts/check-manifest.mjs firefox
+      - name: Read installed Playwright version
+        id: version
+        run: |
+          version=$(node -p "require('playwright/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "playwright=$version" >> "$GITHUB_OUTPUT"
       - name: Detect popup changes in PR
         id: popup
         if: github.event_name == 'pull_request'
@@ -163,6 +170,10 @@ jobs:
 
   preview:
     name: Popup layout and screenshots
+    # Keep the preinstalled browsers aligned with the Playwright pin in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.ci.outputs.playwright }}-noble
+      options: --init --shm-size=1g
     needs: ci
     if: needs.ci.outputs.popup == 'true' || vars.RUN_POPUP_PLAYWRIGHT == 'true'
     runs-on: ubuntu-24.04
@@ -184,19 +195,10 @@ jobs:
         with:
           name: extension-chrome
           path: .output/chrome-mv3
-      # Extension loading requires full Chromium, not the headless shell.
-      - name: Install Playwright Chromium
-        timeout-minutes: 5
+      - name: Verify preinstalled Chromium
+        timeout-minutes: 1
         run: |
-          set -euo pipefail
-          for attempt in 1 2 3; do
-            echo "Chromium installation attempt $attempt/3"
-            if timeout -k 5s 80s ./node_modules/.bin/playwright install --no-shell chromium; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then sleep 5; fi
-          done
-          exit 1
+          node -e "const {chromium}=require('playwright'); require('node:fs').accessSync(chromium.executablePath(),require('node:fs').constants.X_OK)"
       - name: Test popup layout and capture previews
         timeout-minutes: 3
         run: npm run test:popup
