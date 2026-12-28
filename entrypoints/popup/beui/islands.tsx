@@ -132,6 +132,7 @@ const buttonSpecs = {
   'view-offer': {icon:ArrowLeft, variant:'ghost', size:'icon'},
   'view-settings': {icon:Settings2, variant:'outline', size:'icon'},
   'official': {icon:ArrowUpRight, variant:'ghost', size:'sm', tooltip:'Open the official ChatGPT offer page.'},
+  'single-seat-offer': {icon:ArrowUpRight, variant:'ghost', size:'sm', tooltip:'Open the official ChatGPT offer page.'},
   'minus': {icon:Minus, variant:'outline', size:'icon'},
   'plus': {icon:Plus, variant:'outline', size:'icon'},
   'copy': {icon:Copy, variant:'outline', size:'md', tooltip:'Copy the checkout link to your clipboard.'},
@@ -158,7 +159,7 @@ function NativeAction({native,id,host}:{native:HTMLButtonElement;id:keyof typeof
   },[]);
   const onlyIcon=spec.size==='icon';
   const label=native.getAttribute('aria-label')||state.label;
-  const offerLink=id==='official'||id==='plus-pricing';
+  const offerLink=id==='official'||id==='plus-pricing'||id==='single-seat-offer';
   const action=<Button variant={spec.variant} size={spec.size} className={onlyIcon?'relative size-8 rounded-lg':offerLink?'h-7 gap-1 px-1 text-primary':id==='github'||id==='telegram'||id==='eplus'?'h-7 gap-1 px-1 text-[10px]':'w-full rounded-lg'} disabled={state.disabled}
     aria-label={label} aria-controls={native.getAttribute('aria-controls')||undefined} aria-pressed={state.pressed===null?undefined:state.pressed==='true'}
     onClick={()=>{if(!native.disabled&&!native.hidden)native.click()}}>
