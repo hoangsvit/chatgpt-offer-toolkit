@@ -2,12 +2,13 @@ import { browser } from 'wxt/browser';
 import { validateConfig, validCheckoutUrl, requestCheckout } from '../../utils/checkout';
 import type { CheckoutConfig, CheckoutResult } from '../../utils/checkout';
 import './style.css';
+import { checkoutQrMatrix } from '../../utils/checkout-qr';
 import { mountBeui, enhanceFormControls, syncBeuiSwitches, syncBillingSelects } from './beui/islands';
 import { reviewCheckoutPrice } from '../../utils/checkout-price';
 import type { PriceReview } from '../../utils/checkout-price';
 import { CHECK_POPUP_MESSAGE, isChatGPTUrl } from '../../utils/eligibility-badge';
 import type { CampaignEligibility, EligibilityResult } from '../../utils/eligibility';
-import { currencyForCountry, BILLING_PREFERENCE_KEY, parseBillingPreference } from '../../utils/billing-locale';
+import { formatCheckoutTotal, currencyForCountry, BILLING_PREFERENCE_KEY, parseBillingPreference } from '../../utils/billing-locale';
 import { OFFER_URL, PLUS_PRICING_URL, EPLUS_URL, SUPPORT_URL } from '../../utils/links';
 import { localizePopup, translate, uiLocale } from './i18n';
 import { mountSettingsCards, openCheckoutPreferences } from './beui/settings-cards';
@@ -126,7 +127,16 @@ function status(message: string) {
   node.textContent = translate(message);
   node.hidden = !message;
 }
+function clearCheckoutQr() {
+  element('checkout-qr').hidden = true;
+  element('checkout-qr-image').replaceChildren();
+  element('checkout-qr-error').hidden = true;
+  button('qr-toggle').setAttribute('aria-expanded', 'false');
+  button('qr-toggle').textContent = translate('Show QR code');
+}
 function resetResult() {
+  clearCheckoutQr();
+  button('qr-toggle').hidden = true;
   currentUrl = null;
   field('link').value = '';
   element('result').hidden = true;
@@ -303,6 +313,18 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
       status('Check offer eligibility in the current ChatGPT tab before generating checkout.');
       return;
     }
+    // Revalidate the current account immediately before creating a checkout.
+    const verified = await browser.runtime.sendMessage({type:CHECK_POPUP_MESSAGE,tabId,force:true}) as EligibilityResult | undefined;
+    const campaign = plan === 'personal' ? verified?.plus : verified;
+    accountLabel = verified?.accountLabel;
+    eligibleTabIds.business = verified?.state === 'eligible' && verified.campaign === 'assigned' ? tabId : null;
+    eligibleTabIds.personal = verified?.plus?.state === 'eligible' && verified.plus.campaign === 'assigned' ? tabId : null;
+    renderEligibility(verified);
+    if (campaign?.state !== 'eligible' || campaign.campaign !== 'assigned') {
+      eligibleTabIds[plan]=null;
+      status('Check offer eligibility in the current ChatGPT tab before generating checkout.');
+      return;
+    }
     const [response] = await browser.scripting.executeScript({target:{tabId},func:requestCheckout,args:[config]});
     const result = response?.result as CheckoutResult | undefined;
     if (!result?.url) {
@@ -327,21 +349,13 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
     }
     field('link').value = currentUrl;
     element('result').hidden = false;
+    // Any successfully validated link can be opened on another device.
+    button('qr-toggle').hidden = false;
     if (result.notice) {
       status(result.notice);
     } else if (result.total) {
       const {currency, minorUnits} = result.total;
-      const zeroDecimal = new Set([
-        'BIF','CLP','DJF','GNF','JPY','KMF','KRW','MGA','PYG','RWF',
-        'UGX','VND','VUV','XAF','XOF','XPF'
-      ]);
-      const digits = zeroDecimal.has(currency) ? 0 : 2;
-      const displayed = new Intl.NumberFormat(undefined, {
-        style: 'currency',
-        currency,
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits
-      }).format(minorUnits / 10 ** digits);
+      const displayed = formatCheckoutTotal(currency, minorUnits);
       status(minorUnits === 0
         ? 'Server-reported current total: '+displayed+'. Review the official checkout, renewal price and terms; activation is not verified.'
         : 'Paid checkout — server-reported current total: '+displayed+'. Review the official checkout before subscribing.');
@@ -356,6 +370,32 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
     for (const id of controls) element<HTMLInputElement | HTMLButtonElement>(id).disabled = false;
     field('workspace').disabled = field('seats').disabled = plan === 'personal';
     syncSeats();
+  }
+});
+button('qr-toggle').addEventListener('click', () => {
+  if (!currentUrl || element('result').hidden) return;
+  if (!element('checkout-qr').hidden) { clearCheckoutQr(); return; }
+  clearCheckoutQr();
+  try {
+    const { size, path } = checkoutQrMatrix(currentUrl);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 '+size+' '+size);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', translate('Checkout QR code'));
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    const paper = document.createElementNS(ns, 'rect');
+    paper.setAttribute('width', String(size)); paper.setAttribute('height', String(size));
+    paper.setAttribute('fill', '#fff');
+    const ink = document.createElementNS(ns, 'path');
+    ink.setAttribute('d', path); ink.setAttribute('fill', '#000');
+    svg.append(paper, ink);
+    element('checkout-qr-image').append(svg);
+    element('checkout-qr').hidden = false;
+    button('qr-toggle').setAttribute('aria-expanded', 'true');
+    button('qr-toggle').textContent = translate('Hide QR code');
+  } catch {
+    element('checkout-qr-error').hidden = false;
   }
 });
 button('copy').addEventListener('click', async () => {

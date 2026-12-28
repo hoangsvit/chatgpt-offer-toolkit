@@ -328,5 +328,23 @@
   },
   "extension_description": {
     "message": "Kiểm tra ưu đãi và tạo liên kết thanh toán ChatGPT Business. Phát triển bởi ePlus.DEV."
+  },
+  "hide_qr_code": {
+    "message": "Ẩn mã QR"
+  },
+  "checkout_qr_code": {
+    "message": "Mã QR thanh toán"
+  },
+  "keep_this_checkout_link_and_qr_code_private_review_the_total_and_renewal_terms_before_paying": {
+    "message": "Giữ riêng tư liên kết thanh toán và mã QR. Kiểm tra tổng tiền và điều khoản gia hạn trước khi thanh toán."
+  },
+  "unable_to_create_qr_code_use_copy_link_or_open_checkout_instead": {
+    "message": "Không thể tạo mã QR. Hãy sao chép liên kết hoặc mở trang thanh toán."
+  },
+  "show_qr_code": {
+    "message": "Hiện mã QR"
+  },
+  "scan_with_your_phone_camera_to_open_this_link_sign_in_to_the_same_account_if_prompted": {
+    "message": "Quét bằng camera điện thoại để mở liên kết này. Đăng nhập cùng tài khoản nếu được yêu cầu."
   }
 }

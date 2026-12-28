@@ -43,3 +43,10 @@ export function parseBillingPreference(value: unknown): {country:string;currency
   return typeof country === 'string' && /^[A-Z]{2}$/.test(country) &&
     typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) ? {country,currency} : null;
 }
+
+export function formatCheckoutTotal(currency: string, minorUnits: number, locale?: string): string {
+  const formatter = new Intl.NumberFormat(locale, {style: 'currency', currency});
+  const digits = formatter.resolvedOptions().maximumFractionDigits;
+  if (digits === undefined) throw new Error('Currency precision unavailable');
+  return formatter.format(minorUnits / 10 ** digits);
+}

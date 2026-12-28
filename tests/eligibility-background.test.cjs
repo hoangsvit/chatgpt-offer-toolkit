@@ -80,7 +80,7 @@ function harness({ check, page, tab = {}, firefox = false }) {
   };
 }
 
-test('popup and badge share one fallback API request, cache it and refresh explicitly', async () => {
+test('popup and badge share overlapping fallback requests and recheck on later opens', async () => {
   let finish;
   const first = new Promise(resolve => { finish = resolve; });
   let count = 0;
@@ -96,11 +96,11 @@ test('popup and badge share one fallback API request, cache it and refresh expli
   h.activate();
   await settle();
   assert.equal(h.badge(), 'B+');
-  assert.equal(await h.popup(), eligible);
+  assert.equal(await h.popup(), denied);
   assert.equal(await h.popup(true), denied);
   await settle();
   assert.equal(h.badge(), '?');
-  assert.deepEqual(h.calls, ['extension', 'extension']);
+  assert.deepEqual(h.calls, ['extension', 'extension', 'extension']);
 });
 
 test('popup reuses the page checker when it is available', async () => {

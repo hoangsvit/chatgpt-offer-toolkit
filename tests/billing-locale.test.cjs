@@ -25,3 +25,10 @@ test('saved billing preference must contain explicit valid uppercase codes',()=>
  assert.equal(parse({country:'US',currency:'USD'}).currency,'USD');
  for(const v of [null,{}, {country:'en-US',currency:'USD'},{country:'vn',currency:'VND'},{country:'VN',currency:'bad!'}])assert.equal(parse(v),null);
 });
+
+test('checkout totals use the currency minor-unit precision', () => {
+  const format = ctx.exports.formatCheckoutTotal;
+  for (const [currency, expected] of [['KWD','1.234'], ['BHD','1.234'], ['USD','12.34'], ['VND','1,234']]) {
+    assert.ok(format(currency, 1234, 'en-US').includes(expected));
+  }
+});
