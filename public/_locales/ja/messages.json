@@ -352,5 +352,11 @@
   },
   "1_month_free_for_eligible_accounts": {
     "message": "対象アカウントは1か月無料。"
+  },
+  "1_seat_offer": {
+    "message": "1シートの特典"
+  },
+  "1_seat_free_for_the_first_month_if_eligible_check_on_chatgpt": {
+    "message": "対象の場合、初月は1シート無料。ChatGPTで確認してください。"
   }
 }

@@ -30,3 +30,10 @@ test('both public promo links are available independently of the verified checko
   assert.match(source, /button\('plus-pricing'\)\.addEventListener\('click',\(\)=>openUrl\(PLUS_OFFER_URL\)\)/);
   assert.match(source, /button\('official'\)\.addEventListener\('click',[\s\S]*?browser\.tabs\.create\(\{url: OFFER_URL\}\)/);
 });
+
+test('single-seat Business offer uses the official promo-code page, not the generated team checkout', () => {
+  assert.match(html, /<section class="offer" aria-label="1-seat offer">[\s\S]*?id="single-seat-offer"[\s\S]*?Check on ChatGPT\.<\/p><\/section>/);
+  assert.match(source, /button\('single-seat-offer'\)\.addEventListener\('click',\(\)=>openUrl\(BUSINESS_SINGLE_SEAT_OFFER_URL\)\)/);
+  assert.match(islands, /'single-seat-offer': \{icon:ArrowUpRight/);
+  assert.match(html, /id="seats" type="number" min="2"/);
+});

@@ -16,6 +16,6 @@ To update Chrome or Edge, replace the files in the same unpacked folder, then cl
 
 Sign in at ChatGPT and open the popup to check **Personal (Plus)** and **Business** together. Choose **Personal** to continue to the official Plus offer on ChatGPT, or choose **Business** to generate a checkout link when eligible. Confirm the amount due today and the renewal terms before paying.
 
-The official promotional links are [Plus — first month free](https://chatgpt.com/explore/plus?promo_campaign=plus-1-month-free) and [Business — 5 standard seats free in the first month](https://chatgpt.com/?promo_campaign=team-1-month-free), subject to account eligibility and availability. Confirm your actual pricing and seat coverage at checkout.
+The official promotional links are [Plus — first month free](https://chatgpt.com/explore/plus?promo_campaign=plus-1-month-free) and [Business — 5 standard seats free in the first month](https://chatgpt.com/?promo_campaign=team-1-month-free), subject to account eligibility and availability. Confirm your actual pricing and seat coverage at checkout. The separate [Business one-seat first-month-free promo-code offer](https://chatgpt.com/pricing/offers?promoCode=WTHH7YCT5WGTRD6H) is checked directly on ChatGPT and may expire or be limited to eligible accounts.
 
 The popup can show a new release or let you skip that version. Details and manual checks are available in **Settings → Software updates**.

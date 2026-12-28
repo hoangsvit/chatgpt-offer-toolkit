@@ -9,7 +9,7 @@ import type { PriceReview } from '../../utils/checkout-price';
 import { CHECK_POPUP_MESSAGE, isChatGPTUrl } from '../../utils/eligibility-badge';
 import type { CampaignEligibility, EligibilityResult } from '../../utils/eligibility';
 import { formatCheckoutTotal, currencyForCountry, BILLING_PREFERENCE_KEY, parseBillingPreference } from '../../utils/billing-locale';
-import { OFFER_URL, PLUS_OFFER_URL, EPLUS_URL, SUPPORT_URL } from '../../utils/links';
+import { OFFER_URL, BUSINESS_SINGLE_SEAT_OFFER_URL, PLUS_OFFER_URL, EPLUS_URL, SUPPORT_URL } from '../../utils/links';
 import { localizePopup, translate, uiLocale } from './i18n';
 import { mountSettingsCards, openCheckoutPreferences } from './beui/settings-cards';
 
@@ -407,6 +407,7 @@ function openUrl(url: string) {
   void browser.tabs.create({url}).catch(() => status('Unable to open the page.'));
 }
 button('plus-pricing').addEventListener('click',()=>openUrl(PLUS_OFFER_URL));
+button('single-seat-offer').addEventListener('click',()=>openUrl(BUSINESS_SINGLE_SEAT_OFFER_URL));
 button('open').addEventListener('click', async () => {
   const url = currentUrl;
   if (!url) return;

@@ -352,5 +352,11 @@
   },
   "1_month_free_for_eligible_accounts": {
     "message": "1 mês grátis para contas elegíveis."
+  },
+  "1_seat_offer": {
+    "message": "Oferta de 1 assento"
+  },
+  "1_seat_free_for_the_first_month_if_eligible_check_on_chatgpt": {
+    "message": "1 assento grátis no primeiro mês se elegível. Confira no ChatGPT."
   }
 }

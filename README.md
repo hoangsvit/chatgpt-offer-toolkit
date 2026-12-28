@@ -35,6 +35,7 @@ Download the package for your browser from **Assets** on GitHub Releases.
 
 - [ChatGPT Plus — first month free](https://chatgpt.com/explore/plus?promo_campaign=plus-1-month-free)
 - [ChatGPT Business — 5 standard seats free in the first month](https://chatgpt.com/?promo_campaign=team-1-month-free)
+- [ChatGPT Business — 1 seat free in the first month](https://chatgpt.com/pricing/offers?promoCode=WTHH7YCT5WGTRD6H) (separate promo-code offer; check eligibility directly on ChatGPT, not via the team checkout generator).
 
 These offers depend on account eligibility and campaign availability. Opening a promotional link does not confirm eligibility, seat coverage, or the amount due today. The extension keeps the existing verified checkout flow and provides these links separately.
 
