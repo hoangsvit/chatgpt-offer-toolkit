@@ -128,11 +128,12 @@ export function mountBeui(submit:()=>void) {
 const buttonSpecs = {
   'plan-business': {icon:UsersRound, variant:'ghost', size:'sm'},
   'plan-personal': {icon:UserRound, variant:'ghost', size:'sm'},
+  'plan-single-seat': {icon:UserRound, variant:'ghost', size:'sm'},
   'plus-pricing': {icon:ExternalLink, variant:'ghost', size:'sm', tooltip:'Open the official ChatGPT offer page.'},
   'view-offer': {icon:ArrowLeft, variant:'ghost', size:'icon'},
   'view-settings': {icon:Settings2, variant:'outline', size:'icon'},
   'official': {icon:ArrowUpRight, variant:'ghost', size:'sm', tooltip:'Open the official ChatGPT offer page.'},
-  'single-seat-offer': {icon:ArrowUpRight, variant:'ghost', size:'sm', tooltip:'Open the official ChatGPT offer page.'},
+  'single-seat-offer': {icon:ArrowUpRight, variant:'primary', size:'lg', tooltip:'Open the official ChatGPT offer page.'},
   'minus': {icon:Minus, variant:'outline', size:'icon'},
   'plus': {icon:Plus, variant:'outline', size:'icon'},
   'copy': {icon:Copy, variant:'outline', size:'md', tooltip:'Copy the checkout link to your clipboard.'},
@@ -159,11 +160,12 @@ function NativeAction({native,id,host}:{native:HTMLButtonElement;id:keyof typeof
   },[]);
   const onlyIcon=spec.size==='icon';
   const label=native.getAttribute('aria-label')||state.label;
-  const offerLink=id==='official'||id==='plus-pricing'||id==='single-seat-offer';
+  const offerLink=id==='official'||id==='plus-pricing';
+  const planChoice=id==='plan-business'||id==='plan-personal'||id==='plan-single-seat';
   const action=<Button variant={spec.variant} size={spec.size} className={onlyIcon?'relative size-8 rounded-lg':offerLink?'h-7 gap-1 px-1 text-primary':id==='github'||id==='telegram'||id==='eplus'?'h-7 gap-1 px-1 text-[10px]':'w-full rounded-lg'} disabled={state.disabled}
     aria-label={label} aria-controls={native.getAttribute('aria-controls')||undefined} aria-pressed={state.pressed===null?undefined:state.pressed==='true'}
     onClick={()=>{if(!native.disabled&&!native.hidden)native.click()}}>
-    {!onlyIcon&&<span>{state.label}</span>}<Icon size={onlyIcon?17:13} aria-hidden="true"/>
+    {!onlyIcon&&<span>{state.label}</span>}{!planChoice&&<Icon size={onlyIcon?17:13} aria-hidden="true"/>}
     {state.dot&&<span className="absolute right-0 top-0 size-2 rounded-full bg-primary" aria-label={translate('Update available')}/>}
   </Button>;
   const content=native.dataset.tooltip||('tooltip' in spec ? translate(spec.tooltip) : label);

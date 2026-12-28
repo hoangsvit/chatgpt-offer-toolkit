@@ -12,6 +12,10 @@ concurrency:
 jobs:
   ci:
     name: Type Check, Test & Build
+    timeout-minutes: 15
+    outputs:
+      playwright: ${{ steps.version.outputs.playwright }}
+      popup: ${{ steps.popup.outputs.run }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -27,7 +31,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import { execFileSync } from 'node:child_process';
-          const {GITHUB_REPOSITORY:repo,GITHUB_RUN_ID:run,GITHUB_RUN_ATTEMPT:attempt,PR_NUMBER:pr,PR_HEAD:head,PREVIEW_PHASE:phase,TEST_RESULT:test,BUILD_RESULT:build,JOB_RESULT:job,CHROME_ARTIFACT:chrome,FIREFOX_ARTIFACT:firefox,SCREENSHOT_ARTIFACT:screenshot}=process.env;
+          const {GITHUB_REPOSITORY:repo,GITHUB_RUN_ID:run,GITHUB_RUN_ATTEMPT:attempt,PR_NUMBER:pr,PR_HEAD:head,PREVIEW_PHASE:phase,TEST_RESULT:test,BUILD_RESULT:build,JOB_RESULT:job,CHROME_ARTIFACT:chrome,FIREFOX_ARTIFACT:firefox,POPUP_REQUESTED:popup}=process.env;
           if (!/^\d+$/.test(pr)||!/^\d+$/.test(run)||!/^\d+$/.test(attempt)||!/^\w+\/[\w.-]+$/.test(repo)||! /^[a-f0-9]{40}$/.test(head)) throw Error('Invalid PR metadata');
           const api=(...args)=>JSON.parse(execFileSync('gh',['api',...args],{encoding:'utf8'}));
           const endpoint='repos/'+repo;
@@ -41,13 +45,13 @@ jobs:
           const runUrl='https://github.com/'+repo+'/actions/runs/'+run;
           let lines=['### Extension build preview','','Commit: `'+head.slice(0,7)+'`'];
           if(phase==='start'){
-           lines.push('','⏳ **Building and testing…**','','Downloads will appear here only after all checks pass.');
+           lines.push('','⏳ **Building and testing…**','','Downloads will appear here only after unit tests and both builds pass.');
           }else if(job==='success'&&test==='success'&&build==='success'){
            const selected=[chrome,firefox];
            if(selected.every(id=>typeof id==='string'&&/^\d+$/.test(id))){
-            lines.push('','✅ **Build and tests passed**','','| Package | Download |','| --- | --- |');
+            lines.push('','✅ **Build and unit tests passed**','','| Package | Download |','| --- | --- |');
             for(const [i,label] of ['Chrome / Edge','Firefox (unsigned)'].entries())lines.push('| '+label+' | [Download ZIP]('+runUrl+'/artifacts/'+selected[i]+') |');
-            if(typeof screenshot==='string'&&/^\d+$/.test(screenshot))lines.push('| Popup screenshots | [Download ZIP]('+runUrl+'/artifacts/'+screenshot+') |');
+            if(popup==='true')lines.push('| Popup screenshots | [View separate preview job and artifacts]('+runUrl+') |');
             lines.push('','GitHub login may be required. Extract the downloaded ZIP once, then load the directory containing manifest.json. Artifacts expire according to repository retention settings.');
            }else lines.push('','⚠️ **Build finished, but required artifacts are missing.**','','Downloads withheld.');
           }else{
@@ -61,6 +65,7 @@ jobs:
           NODE
       - uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@v7.1.0
         with:
@@ -81,22 +86,19 @@ jobs:
           node scripts/check-manifest.mjs chrome
           npx --no-install wxt build -b firefox --mv3
           node scripts/check-manifest.mjs firefox
-      - name: Install Chromium (optional)
-        if: vars.RUN_POPUP_PLAYWRIGHT == 'true'
-        run: npx playwright install --with-deps chromium
-      - name: Test popup (optional)
-        if: vars.RUN_POPUP_PLAYWRIGHT == 'true'
-        run: npm run test:popup
-      - name: Upload popup screenshots (optional)
-        id: screenshots
-        if: ${{ always() && vars.RUN_POPUP_PLAYWRIGHT == 'true' }}
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: popup-screenshots
-          path: artifacts/popup/*.png
-          if-no-files-found: ignore
-          retention-days: 7
-          overwrite: true
+      - name: Read installed Playwright version
+        id: version
+        run: |
+          version=$(node -p "require('playwright/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "playwright=$version" >> "$GITHUB_OUTPUT"
+      - name: Detect popup changes in PR
+        id: popup
+        if: github.event_name == 'pull_request'
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- entrypoints/popup public/_locales scripts/popup-preview.mjs; then
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Upload Chrome and Edge package
         id: chrome
         uses: actions/upload-artifact@v7.0.2
@@ -129,11 +131,11 @@ jobs:
           JOB_RESULT: ${{ job.status }}
           CHROME_ARTIFACT: ${{ steps.chrome.outputs.artifact-id }}
           FIREFOX_ARTIFACT: ${{ steps.firefox.outputs.artifact-id }}
-          SCREENSHOT_ARTIFACT: ${{ steps.screenshots.outputs.artifact-id }}
+          POPUP_REQUESTED: ${{ steps.popup.outputs.run == 'true' || vars.RUN_POPUP_PLAYWRIGHT == 'true' }}
         run: |
           node --input-type=module <<'NODE'
           import { execFileSync } from 'node:child_process';
-          const {GITHUB_REPOSITORY:repo,GITHUB_RUN_ID:run,GITHUB_RUN_ATTEMPT:attempt,PR_NUMBER:pr,PR_HEAD:head,PREVIEW_PHASE:phase,TEST_RESULT:test,BUILD_RESULT:build,JOB_RESULT:job,CHROME_ARTIFACT:chrome,FIREFOX_ARTIFACT:firefox,SCREENSHOT_ARTIFACT:screenshot}=process.env;
+          const {GITHUB_REPOSITORY:repo,GITHUB_RUN_ID:run,GITHUB_RUN_ATTEMPT:attempt,PR_NUMBER:pr,PR_HEAD:head,PREVIEW_PHASE:phase,TEST_RESULT:test,BUILD_RESULT:build,JOB_RESULT:job,CHROME_ARTIFACT:chrome,FIREFOX_ARTIFACT:firefox,POPUP_REQUESTED:popup}=process.env;
           if (!/^\d+$/.test(pr)||!/^\d+$/.test(run)||!/^\d+$/.test(attempt)||!/^\w+\/[\w.-]+$/.test(repo)||! /^[a-f0-9]{40}$/.test(head)) throw Error('Invalid PR metadata');
           const api=(...args)=>JSON.parse(execFileSync('gh',['api',...args],{encoding:'utf8'}));
           const endpoint='repos/'+repo;
@@ -147,13 +149,13 @@ jobs:
           const runUrl='https://github.com/'+repo+'/actions/runs/'+run;
           let lines=['### Extension build preview','','Commit: `'+head.slice(0,7)+'`'];
           if(phase==='start'){
-           lines.push('','⏳ **Building and testing…**','','Downloads will appear here only after all checks pass.');
+           lines.push('','⏳ **Building and testing…**','','Downloads will appear here only after unit tests and both builds pass.');
           }else if(job==='success'&&test==='success'&&build==='success'){
            const selected=[chrome,firefox];
            if(selected.every(id=>typeof id==='string'&&/^\d+$/.test(id))){
-            lines.push('','✅ **Build and tests passed**','','| Package | Download |','| --- | --- |');
+            lines.push('','✅ **Build and unit tests passed**','','| Package | Download |','| --- | --- |');
             for(const [i,label] of ['Chrome / Edge','Firefox (unsigned)'].entries())lines.push('| '+label+' | [Download ZIP]('+runUrl+'/artifacts/'+selected[i]+') |');
-            if(typeof screenshot==='string'&&/^\d+$/.test(screenshot))lines.push('| Popup screenshots | [Download ZIP]('+runUrl+'/artifacts/'+screenshot+') |');
+            if(popup==='true')lines.push('| Popup screenshots | [View separate preview job and artifacts]('+runUrl+') |');
             lines.push('','GitHub login may be required. Extract the downloaded ZIP once, then load the directory containing manifest.json. Artifacts expire according to repository retention settings.');
            }else lines.push('','⚠️ **Build finished, but required artifacts are missing.**','','Downloads withheld.');
           }else{
@@ -165,3 +167,47 @@ jobs:
           if(existing)api(endpoint+'/issues/comments/'+existing.id,'-X','PATCH','-f','body='+body);
           else api(endpoint+'/issues/'+pr+'/comments','-X','POST','-f','body='+body);
           NODE
+
+  preview:
+    name: Popup layout and screenshots
+    # Keep the preinstalled browsers aligned with the Playwright pin in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.ci.outputs.playwright }}-noble
+      options: --init --shm-size=1g
+    needs: ci
+    if: needs.ci.outputs.popup == 'true' || vars.RUN_POPUP_PLAYWRIGHT == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          check-latest: false
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install preview dependencies
+        run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v5
+        with:
+          name: extension-chrome
+          path: .output/chrome-mv3
+      - name: Verify preinstalled Chromium
+        timeout-minutes: 1
+        run: |
+          node -e "const {chromium}=require('playwright'); require('node:fs').accessSync(chromium.executablePath(),require('node:fs').constants.X_OK)"
+      - name: Test popup layout and capture previews
+        timeout-minutes: 3
+        run: npm run test:popup
+      - name: Upload popup screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: popup-screenshots
+          path: artifacts/popup/*.png
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true

@@ -26,9 +26,10 @@ Download the package for your browser from **Assets** on GitHub Releases.
 
 1. Sign in at [ChatGPT](https://chatgpt.com), open your personal workspace, and click the extension icon.
 2. Review both results in **Account eligibility**. Expand **Details** for the reason or use the refresh button to check both again.
-3. Choose a plan below the results.
+3. Choose one of the three compact tabs below the results (Business 5 is selected by default). Only the selected offer is shown.
    - **Personal (Plus)** verifies the assigned offer and gives you a link to continue in ChatGPT.
-   - **Business** uses the workspace name, seats, billing country, and currency in **Settings**. When eligible, select **Generate checkout link**.
+   - **Business 5** uses the workspace name, seats, billing country, and currency in **Settings**. When eligible, select **Generate checkout link**.
+   - **Business 1** opens the separate official promo-code page; its eligibility is checked on ChatGPT, not by the team checkout generator.
 4. Review the amount due today and renewal terms on the official checkout before paying.
 
 ### Official promotional links
