@@ -24,7 +24,8 @@ localizePopup();
 mountSettingsCards();
 enhanceFormControls();
 const generate = button('generate');
-type OfferPlan = 'business' | 'personal';
+type CheckoutPlan = 'business' | 'personal';
+type OfferPlan = CheckoutPlan | 'single-seat';
 let selectedPlan: OfferPlan = 'business';
 function showView(view:'offer'|'settings') {
   const isOffer=view==='offer';
@@ -44,9 +45,16 @@ function showPlan(plan:OfferPlan) {
   selectedPlan=plan;
   const business=plan==='business';
   element('business-panel').hidden=!business;
-  element('plus-panel').hidden=business;
+  const personal=plan==='personal';
+  const single=plan==='single-seat';
+  element('plus-panel').hidden=!personal;
+  element('single-seat-panel').hidden=!single;
+  element('checkout-section').hidden=single;
+  element('single-seat-status').hidden=true;
   button('plan-business').setAttribute('aria-pressed',String(business));
-  button('plan-personal').setAttribute('aria-pressed',String(!business));
+  button('plan-personal').setAttribute('aria-pressed',String(personal));
+  button('plan-single-seat').setAttribute('aria-pressed',String(single));
+  element('generate-label').textContent=translate(personal?'Continue to Plus offer':'Generate checkout link');
   button('open').dataset.tooltip=business?'':translate('Open checkout');
   element('business-fields').hidden=!business;
   field('workspace').disabled=!business;
@@ -57,7 +65,9 @@ function showPlan(plan:OfferPlan) {
 }
 button('plan-business').addEventListener('click',()=>showPlan('business'));
 button('plan-personal').addEventListener('click',()=>showPlan('personal'));
+button('plan-single-seat').addEventListener('click',()=>showPlan('single-seat'));
 mountBeui(() => {
+  if (selectedPlan === 'single-seat') return;
   const form=element<HTMLFormElement>('settings');
   if(!form.checkValidity()) {
     showView('settings');
@@ -118,7 +128,7 @@ let currentUrl: string | null = null;
 let busy = false;
 let tabReady = false;
 let eligibilityBusy = false;
-const eligibleTabIds: Record<OfferPlan,number|null> = {business:null,personal:null};
+const eligibleTabIds: Record<CheckoutPlan,number|null> = {business:null,personal:null};
 const eligibilityButton = button('eligibility-check');
 
 element('version').textContent = 'v' + browser.runtime.getManifest().version;
@@ -175,11 +185,11 @@ function renderConnection(ready: boolean) {
   const connected = translate('Connected to ChatGPT');
   element('connection-text').textContent = ready
     ? connected + (accountLabel ? ' · ' + accountLabel : '')
-    : translate('Open chatgpt.com to generate a checkout link');
-  const eligible = eligibleTabIds[selectedPlan] !== null;
+    : translate(selectedPlan === 'single-seat' ? 'Open chatgpt.com and reopen this popup to check eligibility.' : 'Open chatgpt.com to generate a checkout link');
+  const eligible = selectedPlan !== 'single-seat' && eligibleTabIds[selectedPlan] !== null;
   generate.disabled = busy || !tabReady || eligibilityBusy || !eligible;
   const hint = element('checkout-eligibility-hint');
-  hint.hidden = !tabReady || busy || eligibilityBusy || eligible;
+  hint.hidden = selectedPlan === 'single-seat' || !tabReady || busy || eligibilityBusy || eligible;
   generate.dataset.tooltip = busy ? translate('Generating…') : !tabReady
     ? translate('Open chatgpt.com to generate a checkout link') : eligibilityBusy
       ? translate('Checking…') : hint.hidden ? translate('Create a checkout link with your current settings.')
@@ -286,7 +296,7 @@ void runPriceReview();
 element<HTMLFormElement>('settings').addEventListener('submit', async event => {
   event.preventDefault();
   const plan = selectedPlan;
-  if (busy || eligibilityBusy || eligibleTabIds[plan] === null) return;
+  if (plan === 'single-seat' || busy || eligibilityBusy || eligibleTabIds[plan] === null) return;
   showView('offer');
   resetResult();
   let config: CheckoutConfig;
@@ -301,7 +311,7 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
   generate.dataset.tooltip = translate('Generating…');
   eligibilityButton.disabled = true;
   element('generate-label').textContent = translate('Generating…');
-  const controls = ['workspace','seats','country','currency','minus','plus','remember-billing','plan-business','plan-personal'];
+  const controls = ['workspace','seats','country','currency','minus','plus','remember-billing','plan-business','plan-personal','plan-single-seat'];
   for (const id of controls) element<HTMLInputElement | HTMLButtonElement>(id).disabled = true;
   status('Requesting checkout from your current ChatGPT session…');
   try {
@@ -366,7 +376,7 @@ element<HTMLFormElement>('settings').addEventListener('submit', async event => {
   finally {
     busy = false;
     renderConnection(tabReady);
-    element('generate-label').textContent = translate('Generate checkout link');
+    element('generate-label').textContent = translate(plan === 'personal' ? 'Continue to Plus offer' : 'Generate checkout link');
     for (const id of controls) element<HTMLInputElement | HTMLButtonElement>(id).disabled = false;
     field('workspace').disabled = field('seats').disabled = plan === 'personal';
     syncSeats();
@@ -407,7 +417,15 @@ function openUrl(url: string) {
   void browser.tabs.create({url}).catch(() => status('Unable to open the page.'));
 }
 button('plus-pricing').addEventListener('click',()=>openUrl(PLUS_OFFER_URL));
-button('single-seat-offer').addEventListener('click',()=>openUrl(BUSINESS_SINGLE_SEAT_OFFER_URL));
+button('single-seat-offer').addEventListener('click',()=>{
+  if (selectedPlan !== 'single-seat' || busy) return;
+  const message=element('single-seat-status');
+  message.hidden=true;
+  void browser.tabs.create({url: BUSINESS_SINGLE_SEAT_OFFER_URL}).catch(()=>{
+    message.textContent=translate('Unable to open the offer page. Please try again.');
+    message.hidden=false;
+  });
+});
 button('open').addEventListener('click', async () => {
   const url = currentUrl;
   if (!url) return;

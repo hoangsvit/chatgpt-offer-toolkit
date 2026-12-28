@@ -358,5 +358,20 @@
   },
   "1_seat_free_for_the_first_month_if_eligible_check_on_chatgpt": {
     "message": "पात्र होने पर पहले महीने 1 सीट मुफ़्त। ChatGPT पर जाँचें।"
+  },
+  "business_5_seats": {
+    "message": "Business 5 सीटें"
+  },
+  "business_1_seat": {
+    "message": "Business 1 सीट"
+  },
+  "1_seat_for_eligible_accounts_check_on_chatgpt": {
+    "message": "पात्र खातों के लिए 1 सीट। ChatGPT पर जाँचें।"
+  },
+  "claim_1_seat_offer": {
+    "message": "1 सीट का ऑफ़र लें"
+  },
+  "continue_to_plus_offer": {
+    "message": "Plus ऑफ़र पर जाएँ"
   }
 }

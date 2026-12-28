@@ -358,5 +358,20 @@
   },
   "1_seat_free_for_the_first_month_if_eligible_check_on_chatgpt": {
     "message": "1 place gratuite le premier mois si éligible. Vérifiez sur ChatGPT."
+  },
+  "business_5_seats": {
+    "message": "Business 5 places"
+  },
+  "business_1_seat": {
+    "message": "Business 1 place"
+  },
+  "1_seat_for_eligible_accounts_check_on_chatgpt": {
+    "message": "1 place pour les comptes éligibles. Vérifiez sur ChatGPT."
+  },
+  "claim_1_seat_offer": {
+    "message": "Obtenir l’offre 1 place"
+  },
+  "continue_to_plus_offer": {
+    "message": "Continuer vers l’offre Plus"
   }
 }

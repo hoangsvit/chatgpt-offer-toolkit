@@ -61,6 +61,7 @@ jobs:
           NODE
       - uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@v7.1.0
         with:
@@ -81,15 +82,22 @@ jobs:
           node scripts/check-manifest.mjs chrome
           npx --no-install wxt build -b firefox --mv3
           node scripts/check-manifest.mjs firefox
-      - name: Install Chromium (optional)
-        if: vars.RUN_POPUP_PLAYWRIGHT == 'true'
+      - name: Detect popup changes in PR
+        id: popup
+        if: github.event_name == 'pull_request'
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- entrypoints/popup public/_locales scripts/popup-preview.mjs; then
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Chromium for popup preview
+        if: vars.RUN_POPUP_PLAYWRIGHT == 'true' || steps.popup.outputs.run == 'true'
         run: npx playwright install --with-deps chromium
-      - name: Test popup (optional)
-        if: vars.RUN_POPUP_PLAYWRIGHT == 'true'
+      - name: Test popup layout and capture previews
+        if: vars.RUN_POPUP_PLAYWRIGHT == 'true' || steps.popup.outputs.run == 'true'
         run: npm run test:popup
-      - name: Upload popup screenshots (optional)
+      - name: Upload popup screenshots
         id: screenshots
-        if: ${{ always() && vars.RUN_POPUP_PLAYWRIGHT == 'true' }}
+        if: ${{ always() && (vars.RUN_POPUP_PLAYWRIGHT == 'true' || steps.popup.outputs.run == 'true') }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: popup-screenshots
