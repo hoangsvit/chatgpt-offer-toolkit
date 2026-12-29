@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=384, initial-scale=1"><title>ChatGPT Offer Toolkit</title><meta name="description" content="Generate ChatGPT Business promotional checkout links, visit the official offer page, and manage updates. Built by ePlus.DEV."><link rel="icon" type="image/svg+xml" href="/icon.svg"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=384, initial-scale=1"><title>ChatGPT Offer Toolkit</title><meta name="description" content="Check ChatGPT Plus and Business offer eligibility and generate official promotional checkout links. Built by ePlus.DEV."><link rel="icon" type="image/svg+xml" href="/icon.svg"></head>
 <body>
 <header class="header">
   <div class="brand-icon" style="background:transparent"><img src="/icon.svg" alt="" width="42" height="42"></div>
@@ -16,6 +16,7 @@
     <button id="update-banner-download" type="button" class="icon-button" aria-label="View release / download">↓</button>
     <button id="update-banner-skip" type="button" class="icon-button" aria-label="Skip this version">×</button>
   </div>
+  <p id="update-banner-store-row" class="hint" hidden><span>Get automatic updates from the store.</span> <button id="update-banner-store" type="button" class="text-button">Install from the store</button></p>
   <p id="update-banner-error" class="hint" role="status" hidden></p>
 </section>
 <div class="connection" id="connection" data-state="loading" role="status"><span class="dot"></span><span id="connection-text">Checking active tab…</span></div>
@@ -112,6 +113,7 @@
 </div>
 <div class="toggle-row update-auto-row"><span>Automatically check for updates</span><input id="update-auto" type="checkbox" checked disabled></div>
 <p class="hint update-note" id="update-note" hidden></p>
+<p class="hint" id="store-suggestion" hidden><span>Get automatic updates from the store.</span> <button id="store-suggestion-open" type="button" class="text-button">Install from the store</button></p>
 </div>
 </div>
 </div>

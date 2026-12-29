@@ -9,7 +9,8 @@ import type { PriceReview } from '../../utils/checkout-price';
 import { CHECK_POPUP_MESSAGE, isChatGPTUrl } from '../../utils/eligibility-badge';
 import type { CampaignEligibility, EligibilityResult } from '../../utils/eligibility';
 import { formatCheckoutTotal, currencyForCountry, BILLING_PREFERENCE_KEY, parseBillingPreference } from '../../utils/billing-locale';
-import { OFFER_URL, BUSINESS_SINGLE_SEAT_OFFER_URL, PLUS_OFFER_URL, EPLUS_URL, SUPPORT_URL } from '../../utils/links';
+import { OFFER_URL, BUSINESS_SINGLE_SEAT_OFFER_URL, PLUS_OFFER_URL, EPLUS_URL, SUPPORT_URL, storeUrlForBrowser } from '../../utils/links';
+import { STORE_BUILD } from '../../utils/flavor';
 import { localizePopup, translate, uiLocale } from './i18n';
 import { mountSettingsCards, openCheckoutPreferences } from './beui/settings-cards';
 
@@ -459,6 +460,9 @@ button('telegram').addEventListener('click', () => openUrl(SUPPORT_URL));
 import { UPDATE_KEY, AUTO_KEY, SKIPPED_UPDATE_KEY, CHECK_MESSAGE, AUTO_CHECK_MESSAGE, normalizeUpdate, isNewer, releasePage } from '../../utils/updates';
 import type { UpdateState } from '../../utils/updates';
 
+// GitHub flavor only: store builds are updated by the store, so the whole
+// update checker UI (banner, settings card content, listeners) stays off.
+if (!STORE_BUILD) {
 const currentVersion = browser.runtime.getManifest().version;
 let updateState: UpdateState = normalizeUpdate(undefined);
 let checkingUpdate = false;
@@ -480,6 +484,9 @@ function renderUpdate() {
   element('nav-update-dot').hidden = !notify;
   button('update-download').hidden = !newer;
   element('update-note').hidden = !newer;
+  const storeUrl = storeUrlForBrowser(Boolean(import.meta.env.FIREFOX));
+  element('store-suggestion').hidden = !storeUrl;
+  element('update-banner-store-row').hidden = !(notify && storeUrl);
   button('update-check').disabled = checkingUpdate;
   field('update-auto').checked = updateAuto;
   syncBeuiSwitches();
@@ -549,4 +556,13 @@ browser.storage.onChanged.addListener((changes,area)=>{
   if(changes[SKIPPED_UPDATE_KEY])skippedVersion=normalizeUpdate({latest:changes[SKIPPED_UPDATE_KEY].newValue}).latest;
   if(changes[UPDATE_KEY]||changes[AUTO_KEY]||changes[SKIPPED_UPDATE_KEY])renderUpdate();
 });
+button('store-suggestion-open').addEventListener('click',()=>{
+  const url = storeUrlForBrowser(Boolean(import.meta.env.FIREFOX));
+  if (url) openUrl(url);
+});
+button('update-banner-store').addEventListener('click',()=>{
+  const url = storeUrlForBrowser(Boolean(import.meta.env.FIREFOX));
+  if (url) openUrl(url);
+});
 void loadUpdates();
+}
