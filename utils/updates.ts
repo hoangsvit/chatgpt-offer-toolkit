@@ -19,7 +19,11 @@ export function parseVersion(value: unknown): Version | null {
   return [Number(major), Number(minor), Number(patch)];
 }
 export function isNewer(latest: unknown, current: unknown): boolean {
-  const a = parseVersion(latest), b = parseVersion(current);
+  // Compare the GitHub release against the installed unlisted Firefox build.
+  // Only the installed version may have the extra distribution component.
+  const installed = typeof current === 'string' && /^\d+\.\d+\.\d+\.1$/.test(current)
+    ? current.slice(0, -2) : current;
+  const a = parseVersion(latest), b = parseVersion(installed);
   if(!a || !b) return false;
   for (const i of [0, 1, 2] as const) {
     if (a[i] !== b[i]) return a[i] > b[i];

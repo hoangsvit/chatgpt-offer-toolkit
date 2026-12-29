@@ -2,9 +2,9 @@
 
 Translations of the English listing in `store/LISTING.md` for the other nine
 popup locales. The extension name stays **ChatGPT Offer Toolkit** in every
-language. Paste each Summary / Long description into the matching language
-tab on AMO (Edit Product Page → language selector) and the Chrome Web Store
-(Store listing → language selector).
+language. Use the summaries and long descriptions for the matching languages on AMO.
+Chrome reads each summary from the packaged `extension_description` in
+`public/_locales`. Paste the long descriptions into the Chrome Web Store dashboard.
 
 Locale codes: AMO and the Chrome Web Store both use BCP 47 tags (`pt-BR`,
 `zh-CN`, …); the extension's `_locales` folders use underscores instead

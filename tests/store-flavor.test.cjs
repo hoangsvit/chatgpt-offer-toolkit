@@ -8,7 +8,7 @@ test('store flavor is a build-time opt-in, GitHub flavor stays default', () => {
   assert.match(read('utils/flavor.ts'), /WXT_STORE_BUILD === 'true'/);
   assert.match(read('scripts/store-build.mjs'), /WXT_STORE_BUILD: 'true'/);
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.2.0');
+  assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
   assert.equal(pkg.scripts['zip:store'], 'node scripts/store-build.mjs zip');
   assert.match(pkg.scripts.zip, /wxt zip -b chrome/);
   assert.match(pkg.scripts['zip:firefox'], /wxt zip -b firefox/);
@@ -43,7 +43,7 @@ test('GitHub flavor suggests the store only when a listing URL is filled in', ()
   const main = read('entrypoints/popup/main.ts');
   assert.match(main, /element\('store-suggestion'\)\.hidden = !storeUrl/);
   assert.match(main, /element\('update-banner-store-row'\)\.hidden = !\(notify && storeUrl\)/);
-  for (const locale of ['en', 'vi']) {
+  for (const locale of require('node:fs').readdirSync('public/_locales')) {
     const messages = JSON.parse(read(`public/_locales/${locale}/messages.json`));
     assert.ok(messages.get_automatic_updates_from_the_store?.message, locale);
     assert.ok(messages.install_from_the_store?.message, locale);
@@ -64,4 +64,26 @@ test('store submit env example lists the shared pattern with empty values', () =
   assert.match(workflow, /wxt submit/);
   assert.match(workflow, /secrets\.CHROME_EXTENSION_ID/);
   assert.match(workflow, /secrets\.FIREFOX_JWT_SECRET/);
+});
+
+test('packaged summaries match the nine translated store listings', () => {
+  const summaries = [...read('store/translations.md').matchAll(/\*\*Summary\*\*\n\n(.+)/g)].map(match => match[1]);
+  const locales = ['vi', 'hi', 'id', 'ms', 'es', 'pt_BR', 'fr', 'ja', 'zh_CN'];
+  assert.equal(summaries.length, locales.length);
+  for (const [i,locale] of locales.entries()) {
+    const messages = JSON.parse(read(`public/_locales/${locale}/messages.json`));
+    assert.equal(messages.extension_description.message, summaries[i], locale);
+    assert.ok(summaries[i].length <= 132, locale);
+  }
+});
+
+test('a new release submits directly and PR validation exercises both builds', () => {
+  const release = read('.github/workflows/release.yml');
+  const submit = read('.github/workflows/store-submit.yml');
+  const validate = read('.github/workflows/validate.yml');
+  assert.match(release, /needs.release.outputs.publish == 'true' && needs.release.outputs.tag != 'v1.2.0'/);
+  assert.ok(release.includes('uses: ./.github/workflows/store-submit.yml'));
+  assert.match(submit, /workflow_call:/);
+  assert.doesNotMatch(submit.split('- name: Submit to Chrome')[0], /secrets\./);
+  assert.match(validate, /npm run zip:store[\s\S]*npm run check:manifest:store[\s\S]*wxt build -b chrome/);
 });

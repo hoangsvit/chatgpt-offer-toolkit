@@ -10,6 +10,8 @@ const store = flavor === 'store';
 const directory = '.output/' + browser + '-mv3/';
 const manifest = JSON.parse(readFileSync(directory + 'manifest.json', 'utf8'));
 assert.equal(manifest.manifest_version, 3);
+const {version} = JSON.parse(readFileSync('package.json', 'utf8'));
+assert.equal(manifest.version, browser === 'firefox' && !store ? version + '.1' : version);
 assert.deepEqual([...manifest.permissions].sort(), store ? ['activeTab','scripting','storage'] : ['activeTab','alarms','scripting','storage']);
 assert.ok((manifest.host_permissions ?? []).every(p => ['https://chatgpt.com/*','https://api.github.com/*'].includes(p)));
 assert.equal(manifest.content_scripts?.length, 1, 'Only eligibility content script should remain');
@@ -28,17 +30,10 @@ assert.ok(defaultMessages.extension_description.message.includes('ePlus.DEV'));
 assert.ok(!/manage updates/i.test(defaultMessages.extension_description.message));
 const languages = readdirSync(directory + '_locales');
 for (const language of ['en','es','fr','hi','id','ja','ms','pt_BR','vi','zh_CN']) assert.ok(languages.includes(language));
-// Store-suggestion strings ship in en + vi only; other locales fall back to en.
-const optionalKeys = ['get_automatic_updates_from_the_store', 'install_from_the_store'];
-for (const key of optionalKeys) {
-  assert.ok(defaultMessages[key]?.message, 'Missing en ' + key);
-  assert.ok(readMessages('vi')[key]?.message, 'Missing vi ' + key);
-}
 for (const language of languages) {
   const messages = readMessages(language);
-  const keys = Object.keys(messages).filter(key => !optionalKeys.includes(key)).sort();
-  const expected = Object.keys(defaultMessages).filter(key => !optionalKeys.includes(key)).sort();
-  assert.deepEqual(keys, expected, 'Missing translations in ' + language);
+  assert.deepEqual(Object.keys(messages).sort(), Object.keys(defaultMessages).sort(), 'Missing translations in ' + language);
+  assert.match(messages.extension_description.message, /Plus.*Business/);
   assert.ok(Object.values(messages).every(({message}) => typeof message === 'string' && message.trim()));
   assert.ok(messages.extension_description.message.length <= 132);
 }
@@ -63,7 +58,8 @@ if (store) {
 assert.ok(manifest.background?.service_worker || manifest.background?.scripts?.length);
 if (browser === 'firefox') {
   const gecko = manifest.browser_specific_settings?.gecko;
-  assert.ok(gecko?.id);
+  assert.equal(gecko?.id, 'chatgpt-offer-toolkit@eplus.dev');
+  assert.equal(gecko.strict_min_version, store ? '140.0' : '128.0');
   if (store) {
     assert.equal(gecko.update_url, undefined, 'Listed AMO builds must not carry update_url');
     assert.deepEqual(

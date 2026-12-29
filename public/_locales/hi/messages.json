@@ -224,6 +224,12 @@
   "software_updates": {
     "message": "सॉफ़्टवेयर अपडेट"
   },
+  "get_automatic_updates_from_the_store": {
+    "message": "स्टोर से अपने आप अपडेट पाएँ।"
+  },
+  "install_from_the_store": {
+    "message": "स्टोर से इंस्टॉल करें"
+  },
   "new": {
     "message": "नया"
   },
@@ -327,7 +333,7 @@
     "message": "कूपन के लिए पात्र हैं और यह इस्तेमाल नहीं हुआ है। सीटों, कुल राशि और सक्रियण की पुष्टि नहीं हुई है।"
   },
   "extension_description": {
-    "message": "ChatGPT Business ऑफ़र जाँचें और चेकआउट लिंक बनाएँ। ePlus.DEV द्वारा निर्मित।"
+    "message": "ChatGPT Plus और Business ऑफ़र की पात्रता जाँचें और आधिकारिक प्रमोशनल चेकआउट लिंक बनाएँ। ePlus.DEV द्वारा निर्मित।"
   },
   "hide_qr_code": {
     "message": "QR कोड छिपाएँ"

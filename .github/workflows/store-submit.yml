@@ -13,8 +13,29 @@ on:
         description: 'Dry run (verify credentials only, do not upload or submit)'
         type: boolean
         default: true
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      dry_run:
+        type: boolean
+        default: true
+      release_tag:
+        type: string
+        required: true
+    secrets:
+      CHROME_EXTENSION_ID:
+        required: true
+      CHROME_CLIENT_ID:
+        required: true
+      CHROME_CLIENT_SECRET:
+        required: true
+      CHROME_REFRESH_TOKEN:
+        required: true
+      FIREFOX_EXTENSION_ID:
+        required: true
+      FIREFOX_JWT_ISSUER:
+        required: true
+      FIREFOX_JWT_SECRET:
+        required: true
 
 permissions:
   contents: read
@@ -26,36 +47,30 @@ concurrency:
 jobs:
   submit:
     runs-on: ubuntu-latest
-    env:
-      CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-      CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
-      CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
-      CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
-      CHROME_PUBLISH_TARGET: default
-      CHROME_SKIP_SUBMIT_REVIEW: 'false'
-      FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
-      FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
-      FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
-      FIREFOX_CHANNEL: listed
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: '.nvmrc'
           check-latest: true
           package-manager-cache: false
-      - name: Fail early when per-extension store IDs are missing
+      - name: Require the published release commit for live submissions
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          missing=0
-          if [ -z "$CHROME_EXTENSION_ID" ]; then
-            echo "::error::CHROME_EXTENSION_ID secret is empty. Create the Chrome Web Store item manually first, then add its ID as a repository Actions secret."
-            missing=1
+          tag="v$(node -p "require('./package.json').version")"
+          test "${RELEASE_TAG:-$tag}" = "$tag"
+          if [ "$tag" = v1.2.0 ]; then
+            echo "::error::The initial store upload is manual. Do not resubmit v1.2.0."
+            exit 1
           fi
-          if [ -z "$FIREFOX_EXTENSION_ID" ]; then
-            echo "::error::FIREFOX_EXTENSION_ID secret is empty. Submit the add-on to AMO manually first, then add its ID/slug as a repository Actions secret."
-            missing=1
-          fi
-          exit $missing
+          test "$(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq .sha)" = "$GITHUB_SHA"
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck && npm test
       - name: Build store flavor zips
@@ -64,21 +79,33 @@ jobs:
         run: npm run check:manifest:store
       - name: Submit to Chrome Web Store and Firefox Add-ons
         env:
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          CHROME_PUBLISH_TARGET: default
+          CHROME_SKIP_SUBMIT_REVIEW: 'false'
+          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+          FIREFOX_CHANNEL: listed
         run: |
-          version=$(node -p "require('./package.json').version")
-          if [ "$version" = "1.2.0" ] && [ "$DRY_RUN" != "true" ]; then
-            echo "v1.2.0 was already submitted manually to both stores; skipping duplicate store submission."
-            exit 0
-          fi
-          chrome_zip=$(ls .output/*-chrome.zip)
-          firefox_zip=$(ls .output/*-firefox.zip)
-          sources_zip=$(ls .output/*-sources.zip)
-          echo "Chrome:  $chrome_zip"
-          echo "Firefox: $firefox_zip"
-          echo "Sources: $sources_zip"
-          args=(--chrome-zip "$chrome_zip" --firefox-zip "$firefox_zip" --firefox-sources-zip "$sources_zip")
-          if [ "$DRY_RUN" = "true" ]; then
-            args+=(--dry-run)
-          fi
-          npx wxt submit "${args[@]}"
+          for key in CHROME_EXTENSION_ID CHROME_CLIENT_ID CHROME_CLIENT_SECRET CHROME_REFRESH_TOKEN FIREFOX_EXTENSION_ID FIREFOX_JWT_ISSUER FIREFOX_JWT_SECRET; do
+            if [ -z "${!key:-}" ]; then
+              echo "::error::Missing repository secret $key"
+              exit 1
+            fi
+          done
+          shopt -s nullglob
+          chrome=(.output/*-chrome.zip)
+          firefox=(.output/*-firefox.zip)
+          sources=(.output/*-sources.zip)
+          [[ ${#chrome[@]} == 1 && ${#firefox[@]} == 1 && ${#sources[@]} == 1 ]]
+          args=(--chrome-zip "${chrome[0]}" --firefox-zip "${firefox[0]}" --firefox-sources-zip "${sources[0]}")
+          case "$DRY_RUN" in
+            true) args+=(--dry-run) ;;
+            false) ;;
+            *) exit 1 ;;
+          esac
+          npx --no-install wxt submit "${args[@]}"

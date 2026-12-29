@@ -224,6 +224,12 @@
   "software_updates": {
     "message": "Mises à jour"
   },
+  "get_automatic_updates_from_the_store": {
+    "message": "Recevez les mises à jour automatiques depuis la boutique."
+  },
+  "install_from_the_store": {
+    "message": "Installer depuis la boutique"
+  },
   "new": {
     "message": "Nouvelle"
   },
@@ -327,7 +333,7 @@
     "message": "Le coupon est disponible et inutilisé. Les places couvertes, le total et l’activation restent à confirmer."
   },
   "extension_description": {
-    "message": "Vérifiez les offres et créez des liens de paiement ChatGPT Business. Par ePlus.DEV."
+    "message": "Vérifiez votre éligibilité aux offres ChatGPT Plus et Business et créez des liens de paiement officiels. Par ePlus.DEV."
   },
   "hide_qr_code": {
     "message": "Masquer le code QR"

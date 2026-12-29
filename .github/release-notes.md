@@ -8,7 +8,7 @@ Download a browser package under **Assets**.
 | Firefox | `firefox.xpi`, when available | Open `about:addons`, select the gear menu, choose **Install Add-on From File** and select the signed XPI. |
 | Firefox temporary testing | `firefox-unsigned.zip` | Extract the archive. Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `manifest.json`. Restarting Firefox removes the temporary installation. |
 
-To update Chrome or Edge, replace the files in the same unpacked folder, then click **Reload** on the extension's card. Signed Firefox installations receive updates through the extension's update feed when Firefox allows add-on updates.
+To update Chrome or Edge, replace the files in the same unpacked folder, then click **Reload** on the extension's card. The signed GitHub Firefox package uses version `X.Y.Z.1` for release `vX.Y.Z` to distinguish it from the store build. Signed Firefox installations receive updates through the extension's update feed when Firefox allows add-on updates.
 
 `SHA256SUMS.txt` contains the checksums for both ZIP files.
 

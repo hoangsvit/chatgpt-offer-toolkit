@@ -145,3 +145,21 @@ jobs:
             gh release create firefox-updates --prerelease --title "Firefox native update feed" --notes "Machine-readable signed XPI update feed." --target "$GITHUB_SHA"
           fi
           gh release upload firefox-updates dist/updates.json --clobber
+
+  submit-stores:
+    needs: release
+    # Both v1.2.0 listings were submitted manually. Never retry a submission
+    # as a side effect of resuming the unlisted Firefox signing job.
+    if: needs.release.outputs.publish == 'true' && needs.release.outputs.tag != 'v1.2.0'
+    uses: ./.github/workflows/store-submit.yml
+    with:
+      release_tag: ${{ needs.release.outputs.tag }}
+      dry_run: false
+    secrets:
+      CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+      CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+      CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+      CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+      FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+      FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+      FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}

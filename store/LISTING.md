@@ -81,7 +81,12 @@ for its update checker, and stores deliver updates themselves.
   count, billing country/currency entered by the user, sent only to
   chatgpt.com in the checkout request. No card or payment credentials are
   ever accessed.
-- **Web history / user activity / location / health / personal
+- **Location** — yes, limited to a country hint returned in the ChatGPT
+  session (`statsigContext.country`). The popup suggests a billing country
+  and currency. The user can edit them before checkout. No GPS access.
+  Only the selected billing values are sent back to ChatGPT for checkout
+  and saved locally if the user opts in.
+- **Web history / user activity / health / personal
   communications** — no.
 - Certifications: data is not sold, not used for purposes unrelated to the
   single purpose, and not used to determine creditworthiness or for lending.
@@ -90,7 +95,7 @@ for its update checker, and stores deliver updates themselves.
 ### Firefox Add-ons (AMO)
 
 Manifest `browser_specific_settings.gecko.data_collection_permissions`
-(store flavor):
+(store flavor, Firefox desktop 140+ with built-in data consent):
 
 ```json
 { "required": ["authenticationInfo", "personallyIdentifyingInfo", "financialAndPaymentInfo"] }

@@ -2,7 +2,9 @@
 // Sets WXT_STORE_BUILD=true so wxt.config.ts and utils/flavor.ts strip the
 // GitHub update checker, its permissions and the Firefox update_url.
 // Usage: node scripts/store-build.mjs [build|zip]
-import { spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const mode = process.argv[2] ?? 'zip';
 if (!['build', 'zip'].includes(mode)) {
@@ -11,18 +13,14 @@ if (!['build', 'zip'].includes(mode)) {
 }
 
 const env = { ...process.env, WXT_STORE_BUILD: 'true' };
-function run(command, args) {
-  const result = spawnSync(command, args, { stdio: 'inherit', env, shell: process.platform === 'win32' });
-  if (result.status !== 0) process.exit(result.status ?? 1);
+// Run the installed WXT CLI with Node directly, including on Windows.
+const root = resolve('node_modules/wxt');
+const { bin } = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
+const cli = resolve(root, typeof bin === 'string' ? bin : bin.wxt);
+function run(script, ...args) {
+  execFileSync(process.execPath, [script, ...args], { stdio: 'inherit', env });
 }
-const wxt = args => run('npx', args);
 
-run(process.execPath, ['scripts/generate-icons.mjs']);
-if (mode === 'build') {
-  wxt(['wxt', 'build', '-b', 'chrome', '--mv3']);
-  wxt(['wxt', 'build', '-b', 'firefox', '--mv3']);
-} else {
-  wxt(['wxt', 'zip', '-b', 'chrome', '--mv3']);
-  // --sources: AMO requires the pre-build sources for bundled code.
-  wxt(['wxt', 'zip', '-b', 'firefox', '--mv3', '--sources']);
-}
+run('scripts/generate-icons.mjs');
+run(cli, mode, '-b', 'chrome', '--mv3');
+run(cli, mode, '-b', 'firefox', '--mv3', ...(mode === 'zip' ? ['--sources'] : []));

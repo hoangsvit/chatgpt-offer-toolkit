@@ -224,6 +224,12 @@
   "software_updates": {
     "message": "软件更新"
   },
+  "get_automatic_updates_from_the_store": {
+    "message": "从应用商店获取自动更新。"
+  },
+  "install_from_the_store": {
+    "message": "从应用商店安装"
+  },
   "new": {
     "message": "新版本"
   },
@@ -327,7 +333,7 @@
     "message": "符合优惠券资格且尚未兑换。适用席位、总价和激活状态仍需确认。"
   },
   "extension_description": {
-    "message": "查看 ChatGPT Business 优惠并生成结账链接。由 ePlus.DEV 开发。"
+    "message": "查看 ChatGPT Plus 和 Business 优惠资格并生成官方促销结账链接。由 ePlus.DEV 开发。"
   },
   "hide_qr_code": {
     "message": "隐藏二维码"

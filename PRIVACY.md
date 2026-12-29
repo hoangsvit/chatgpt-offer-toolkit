@@ -29,6 +29,11 @@ session:
   name/email shown in the popup so you can confirm which account was
   checked. This is read from chatgpt.com responses and displayed locally;
   it is not stored or transmitted to the developer.
+- **Country suggestion** — the extension reads the two-letter country hint
+  from the ChatGPT session (`statsigContext.country`) to suggest a billing
+  country and currency. It does not request GPS access. You can change the
+  suggestion before checkout. Only the selected values are sent to ChatGPT
+  on checkout or saved if you opt in.
 - **Billing details you enter** — workspace name, seat count, billing
   country and currency. These are sent only to chatgpt.com as part of the
   checkout request you explicitly trigger. The extension never sees or
@@ -53,7 +58,7 @@ credentials are never stored.
 
 ## Network requests
 
-- **chatgpt.com** — eligibility checks and, on your explicit action,
+- **chatgpt.com** — automatic eligibility checks on ChatGPT pages and, on your explicit action,
   checkout-link generation, using your existing signed-in session.
 - **api.github.com** — GitHub-distributed build only: a periodic check of
   the project's public latest release so the popup can tell you a newer

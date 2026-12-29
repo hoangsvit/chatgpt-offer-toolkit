@@ -14,11 +14,16 @@ The popup follows the browser language. It supports English, Vietnamese, Hindi, 
 
 ## Install
 
-**Recommended: install from your browser's store** for automatic updates:
+Once the listings are available, you can install from the
 [Chrome Web Store](https://chromewebstore.google.com/detail/iiinoehaopmmhfbacmbeaplimfjlgpnk)
-or [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/chatgpt-offer-toolkit/).
-If you previously installed from GitHub, switch to the store version to keep
-receiving updates automatically.
+or [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/chatgpt-offer-toolkit/)
+(Firefox desktop 140+). If a listing is still under review, use GitHub Releases.
+
+On Chrome or Edge, switch from an unpacked copy to the store for automatic
+updates. Disable the unpacked copy to avoid running two copies. Signed Firefox
+installs from GitHub already receive native updates when enabled. No switch is
+needed. The GitHub Firefox version has an extra `.1` to distinguish the two
+signing channels, for example `1.2.0.1` for release `v1.2.0`.
 
 Or download the package for your browser from **Assets** on GitHub Releases:
 

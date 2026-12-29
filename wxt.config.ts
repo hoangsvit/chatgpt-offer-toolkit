@@ -1,4 +1,5 @@
 import { defineConfig } from 'wxt';
+import pkg from './package.json';
 import tailwindcss from '@tailwindcss/vite';
 
 // Store flavor is opt-in via scripts/store-build.mjs (npm run zip:store).
@@ -11,6 +12,9 @@ const storeBuild = process.env.WXT_STORE_BUILD === 'true';
 
 export default defineConfig({
   manifest: ({ browser }) => ({
+    // Keep the installed Firefox ID. AMO listed and unlisted uploads need
+    // distinct versions, even when built from the same GitHub release tag.
+    version: browser === 'firefox' && !storeBuild ? pkg.version + '.1' : pkg.version,
     name: 'ChatGPT Offer Toolkit',
     default_locale: 'en',
     description: '__MSG_extension_description__',
@@ -28,7 +32,7 @@ export default defineConfig({
         gecko: storeBuild
           ? {
               id: 'chatgpt-offer-toolkit@eplus.dev',
-              strict_min_version: '128.0',
+              strict_min_version: '140.0',
               data_collection_permissions: {
                 required: ['authenticationInfo', 'personallyIdentifyingInfo', 'financialAndPaymentInfo'],
               },

@@ -224,6 +224,12 @@
   "software_updates": {
     "message": "Kemas kini perisian"
   },
+  "get_automatic_updates_from_the_store": {
+    "message": "Dapatkan kemas kini automatik daripada kedai."
+  },
+  "install_from_the_store": {
+    "message": "Pasang daripada kedai"
+  },
   "new": {
     "message": "Baharu"
   },
@@ -327,7 +333,7 @@
     "message": "Kupon layak dan belum ditebus. Liputan tempat duduk, jumlah dan pengaktifan belum disahkan."
   },
   "extension_description": {
-    "message": "Semak tawaran ChatGPT Business dan cipta pautan pembayaran. Dibina oleh ePlus.DEV."
+    "message": "Semak kelayakan tawaran ChatGPT Plus dan Business dan cipta pautan pembayaran promosi rasmi. Dibina oleh ePlus.DEV."
   },
   "hide_qr_code": {
     "message": "Sembunyikan kod QR"

@@ -224,6 +224,12 @@
   "software_updates": {
     "message": "Pembaruan perangkat lunak"
   },
+  "get_automatic_updates_from_the_store": {
+    "message": "Dapatkan pembaruan otomatis dari toko."
+  },
+  "install_from_the_store": {
+    "message": "Instal dari toko"
+  },
   "new": {
     "message": "Baru"
   },
@@ -327,7 +333,7 @@
     "message": "Kupon memenuhi syarat dan belum ditukarkan. Cakupan kursi, jumlah total, dan aktivasi belum dikonfirmasi."
   },
   "extension_description": {
-    "message": "Periksa penawaran ChatGPT Business dan buat tautan pembayaran. Dibuat oleh ePlus.DEV."
+    "message": "Periksa kelayakan penawaran ChatGPT Plus dan Business dan buat tautan pembayaran promosi resmi. Dibuat oleh ePlus.DEV."
   },
   "hide_qr_code": {
     "message": "Sembunyikan kode QR"
