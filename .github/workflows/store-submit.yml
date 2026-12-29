@@ -9,8 +9,14 @@ name: Submit to stores
 on:
   workflow_dispatch:
     inputs:
+      store:
+        description: 'Target store (select only the failed store for a retry)'
+        type: choice
+        options: [both, chrome, firefox]
+        default: both
+        required: true
       dry_run:
-        description: 'Dry run (check Chrome v2 item and Firefox add-on access without uploading)'
+        description: 'Dry run (check access to the selected stores without uploading)'
         type: boolean
         default: true
   workflow_call:
@@ -81,6 +87,7 @@ jobs:
         run: npm run check:manifest:store
       - name: Submit to Chrome Web Store and Firefox Add-ons
         env:
+          STORE_TARGET: ${{ inputs.store || 'both' }}
           DRY_RUN: ${{ inputs.dry_run }}
           CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
           CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}

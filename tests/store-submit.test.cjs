@@ -39,25 +39,128 @@ test('missing publisher, ambiguous archives and invalid mode fail before authent
   await assert.rejects(submit({env:{...settings, DRY_RUN:'0'},request}), /Invalid DRY_RUN/);
   await assert.rejects(submit({files:[...files, 'old-chrome.zip'],request}), /one chrome ZIP/);
 });
-test('only explicit live mode proceeds after a successful v2 dry run', async () => {
-  for (const DRY_RUN of [undefined, 'true', 'false']) {
-    const calls = [];
+test('dry run is the default and credentials stay out of arguments', async () => {
+  for (const DRY_RUN of [undefined,'true']) {
+    let calls = 0;
     await submit({env:{...settings, DRY_RUN}, request:refresh, run(args,env) {
+      calls++;
       assert.equal(env.CHROME_SERVICE_ACCOUNT_ACCESS_TOKEN,'short-lived');
       assert.equal(env.CHROME_API_VERSION,'v2');
       assert.equal(env.CHROME_PUBLISHER_ID,settings.CHROME_PUBLISHER_ID);
       assert.equal(env.CHROME_REFRESH_TOKEN,undefined);
       assert.equal(env.CHROME_CLIENT_SECRET,undefined);
-      assert.equal(args.includes('--dry-run'),env.DRY_RUN === 'true');
+      assert.ok(args.includes('--dry-run'));
+      assert.equal(env.DRY_RUN,'true');
       assert.ok(!args.join(' ').includes('short-lived'));
-      calls.push(env.DRY_RUN);
     }});
-    assert.deepEqual(calls, DRY_RUN === 'false' ? ['true','false'] : ['true']);
+    assert.equal(calls,1);
   }
   let calls = 0;
   await assert.rejects(submit({env:{...settings,DRY_RUN:'false'}, request:refresh,
     run(){ calls++; throw Error('Access denied'); }}), /Access denied/);
   assert.equal(calls,1);
+  await assert.rejects(submit({env:{...settings,STORE_TARGET:'invalid'},request:refresh}), /Invalid STORE_TARGET/);
+});
+
+function simulate(t, states, target='both') {
+  const dir = mkdtempSync(join(tmpdir(),'chrome-upload-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const zip = join(dir,files[0]);
+  writeFileSync(zip,'test-archive');
+  const env = {...settings,DRY_RUN:'false',STORE_TARGET:target,CHROME_ZIP:'stale.zip'};
+  if (target === 'chrome') {
+    for (const key of Object.keys(env)) if (key.startsWith('FIREFOX_')) delete env[key];
+  }
+  const events = [];
+  const item = 'https://chromewebstore.googleapis.com';
+  const path = '/v2/publishers/publisher-test/items/'+settings.CHROME_EXTENSION_ID;
+  const request = async (url,init) => {
+    if (url.startsWith('https://oauth2.')) return refresh(url,init);
+    assert.equal(init.headers.Authorization,'Bearer short-lived');
+    assert.equal(init.redirect,'error');
+    if (url === item+'/upload'+path+':upload') {
+      events.push('upload');
+      assert.equal(init.method,'POST');
+      assert.equal(init.headers['Content-Type'],'application/zip');
+      assert.equal(await init.body.text(),'test-archive');
+      return Response.json({uploadState:states.shift()});
+    }
+    if (url === item+path+':fetchStatus') {
+      events.push('status');
+      assert.equal(init.method,'GET');
+      assert.equal(init.body,undefined);
+      const state = states.shift();
+      if (state instanceof Response) return state;
+      return Response.json({lastAsyncUploadState:state});
+    }
+    assert.equal(url,item+path+':publish');
+    events.push('publish');
+    assert.equal(init.method,'POST');
+    assert.deepEqual(JSON.parse(init.body),{publishType:'DEFAULT_PUBLISH'});
+    return Response.json({state:'PENDING_REVIEW'});
+  };
+  const run = (args,child) => {
+    assert.equal(child.CHROME_ZIP,'');
+    assert.equal(args.includes('--firefox-zip'),target==='both');
+    if (child.DRY_RUN==='true') {
+      assert.ok(args.includes('--dry-run') && args.includes('--chrome-zip'));
+      events.push('check');
+    } else {
+      assert.ok(!args.includes('--dry-run') && !args.includes('--chrome-zip'));
+      assert.ok(args.includes('--firefox-sources-zip'));
+      assert.equal(child.CHROME_SERVICE_ACCOUNT_ACCESS_TOKEN,undefined);
+      events.push('firefox');
+    }
+  };
+  const delay = async ms => { assert.equal(ms,10000); events.push('wait'); };
+  const archives = target==='chrome' ? [zip] : [zip,...files.slice(1)];
+  return {events, result:submit({env,files:archives,request,run,delay})};
+}
+
+test('Chrome IN_PROGRESS polls lastAsyncUploadState until success and publishes exactly once', async t => {
+  const {events,result} = simulate(t,['IN_PROGRESS','IN_PROGRESS','SUCCEEDED']);
+  await result;
+  assert.deepEqual(events,['check','upload','wait','status','wait','status','publish','firefox']);
+});
+
+test('Chrome-only retry needs no Firefox secrets or artifacts and skips polling on immediate success', async t => {
+  const {events,result} = simulate(t,['SUCCEEDED'],'chrome');
+  await result;
+  assert.deepEqual(events,['check','upload','publish']);
+});
+
+test('failed, missing, unknown or timed-out upload status never triggers publish or another upload', async t => {
+  for (const [states,error] of [
+    [['FAILED'],/FAILED/],
+    [['IN_PROGRESS','FAILED'],/FAILED/],
+    [['IN_PROGRESS','NOT_FOUND'],/NOT_FOUND/],
+    [['IN_PROGRESS',undefined],/missing state/],
+    [['IN_PROGRESS','UPLOAD_STATE_UNSPECIFIED'],/UPLOAD_STATE_UNSPECIFIED/],
+    [['IN_PROGRESS',new Response(null,{status:503})],/HTTP 503/],
+    [Array(31).fill('IN_PROGRESS'),/timed out/],
+  ]) {
+    const {events,result} = simulate(t,states);
+    await assert.rejects(result,error);
+    assert.equal(events.filter(e=>e==='upload').length,1);
+    assert.equal(events.includes('publish'),false);
+    assert.equal(events.includes('firefox'),false);
+    assert.equal(states.length,0);
+  }
+});
+
+test('Firefox-only retry skips Chrome OAuth and submits only the Firefox archives', async () => {
+  const env = {DRY_RUN:'false',STORE_TARGET:'firefox',CHROME_ZIP:'old-chrome.zip'};
+  for(const key of Object.keys(settings)) if(key.startsWith('FIREFOX_')) env[key]=settings[key];
+  const runs=[];
+  await submit({env, files:files.slice(1), request:()=>assert.fail('unexpected Chrome call'),
+    run(args, child) {
+      assert.equal(child.CHROME_ZIP,'');
+      assert.equal(child.CHROME_SERVICE_ACCOUNT_ACCESS_TOKEN,undefined);
+      assert.ok(!args.includes('--chrome-zip'));
+      assert.ok(args.includes('--firefox-zip') && args.includes('--firefox-sources-zip'));
+      runs.push(args.includes('--dry-run'));
+    }});
+  assert.deepEqual(runs,[true,false]);
 });
 
 // Exercise the locked WXT client with synthetic credentials. A future client
@@ -81,16 +184,20 @@ test('WXT dry run reads both listings, rejects Chrome 403 and never uploads', as
       return Response.json({});
     };
   `);
-  for (const status of ['200','403']) {
-    const TRACE = join(dir,status+'.log');
-    const env = {...settings, PATH:process.env.PATH, STATUS:status, TRACE, NODE_OPTIONS:'--import='+pathToFileURL(stub).href};
+  const chrome = 'GET /v2/publishers/publisher-test/items/'+settings.CHROME_EXTENSION_ID+':fetchStatus';
+  const firefox = 'GET /api/v5/addons/addon/test-addon';
+  for (const [target,status,expected] of [
+    ['both','200',[firefox,chrome]], ['both','403',[firefox,chrome]],
+    ['chrome','200',[chrome]], ['firefox','200',[firefox]],
+  ]) {
+    const TRACE = join(dir,target+status+'.log');
+    const env = {...settings, PATH:process.env.PATH, STATUS:status, TRACE, STORE_TARGET:target,
+      CHROME_ZIP:'stale-chrome.zip', FIREFOX_ZIP:'stale-firefox.zip',
+      NODE_OPTIONS:'--import='+pathToFileURL(stub).href};
     const check = submit({env, files:archives, request:refresh});
     if (status === '403') await assert.rejects(check,/Command failed/);
     else await check;
     const requests = readFileSync(TRACE,'utf8').trim().split('\n').sort();
-    assert.deepEqual(requests, [
-      'GET /api/v5/addons/addon/test-addon',
-      'GET /v2/publishers/publisher-test/items/'+settings.CHROME_EXTENSION_ID+':fetchStatus',
-    ]);
+    assert.deepEqual(requests, expected);
   }
 });

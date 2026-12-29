@@ -67,13 +67,28 @@ npm run check:manifest:store
 node --env-file=.env.submit scripts/submit-store.mjs
 ```
 
-The script refreshes the Chrome OAuth token and runs WXT against Chrome API v2
-(`fetchStatus`) and the Firefox add-on details endpoint. This verifies read
-access without uploading. A successful check cannot guarantee write access
-or approval. Live submissions repeat these checks before uploading.
+The default target is `both`. WXT checks read access to the selected stores
+before any upload. For Chrome, the script refreshes the OAuth token, uploads
+the ZIP once, and polls `fetchStatus` every 10 seconds for up to 30 checks
+if Google returns `IN_PROGRESS`. It sends the package for review only after
+`SUCCEEDED`. When targeting both stores, Firefox submission follows Chrome.
+A dry run checks access without uploading or requesting review.
 
-For a live retry, select the published release tag and disable dry run
-only after confirming that neither store has accepted this version.
-Resuming Firefox signing does not resubmit to the stores.
+### Retry one store
+
+1. Check both developer dashboards after a failure or timeout. If the Chrome
+   upload is still processing, wait for it to finish. If the correct version
+   is already uploaded as a draft, finish submission from the dashboard.
+   Leave pending and published versions alone.
+2. Open **Actions → Submit to stores → Run workflow** and select the original
+   published release tag. Set **Target store** to `chrome` or `firefox` for
+   the missing upload. Keep **Dry run** enabled and verify the result.
+3. Repeat with the same tag and target, disabling **Dry run** only after
+   confirming the selected store still needs the upload. Choose `both` only
+   if neither store received the version.
+
+Local checks also accept `STORE_TARGET=chrome` or `STORE_TARGET=firefox`.
+The initial v1.2.0 uploads remain manual. Resuming unlisted Firefox signing
+does not resubmit either store.
 
 GitHub distribution remains available. The optional unlisted Firefox signing job can attach `firefox.xpi` and update the `firefox-updates` feed when `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` are configured. Unlisted signing produces an installable package for self-distribution without creating a public Firefox Add-ons listing.
