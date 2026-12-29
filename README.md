@@ -14,7 +14,12 @@ The popup follows the browser language. It supports English, Vietnamese, Hindi, 
 
 ## Install
 
-Download the package for your browser from **Assets** on GitHub Releases.
+**Recommended: install from your browser's store** — Chrome Web Store or
+Firefox Add-ons — for automatic updates. (Listing links will be added here
+once the first store submissions are approved; until then use the GitHub
+packages below.)
+
+Or download the package for your browser from **Assets** on GitHub Releases:
 
 | Browser | Package | Steps |
 | --- | --- | --- |
@@ -57,6 +62,10 @@ Hover over the toolbar icon for each plan's status.
 
 ## Update
 
+Store installs update automatically through the Chrome Web Store / Firefox
+Add-ons, and the store build contains no update checker. The notes below
+apply to the GitHub-distributed build.
+
 The popup shows the new version with options to open its GitHub release or **Skip this version**. Skipping hides that notice until a different version is available. You can still open the release from **Settings → Software updates**, which shows the installed version, latest release, and last check time. Use **Check now** to refresh.
 
 On Chrome or Edge, replace the files in the existing unpacked folder and click **Reload** on the extensions page. Signed Firefox builds can update through Firefox.
@@ -67,4 +76,8 @@ On Chrome or Edge, replace the files in the existing unpacked folder and click *
 - [Installation and update notes included with each release](.github/release-notes.md)
 - [BeUI and Allo credits](entrypoints/popup/beui/UPSTREAM.md)
 
-Session credentials stay in memory and are sent only to ChatGPT. The extension does not store checkout links, send telemetry, or submit payments.
+Session credentials stay in memory and are sent only to ChatGPT. The extension does not store checkout links, send telemetry, or submit payments. See the [Privacy Policy](PRIVACY.md).
+
+## Disclaimer
+
+ChatGPT Offer Toolkit is an independent project by ePlus.DEV. It is not affiliated with, endorsed by, or sponsored by OpenAI. ChatGPT is a trademark of OpenAI.
