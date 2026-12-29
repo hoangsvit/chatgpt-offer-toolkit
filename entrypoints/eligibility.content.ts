@@ -1,6 +1,7 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { browser } from 'wxt/browser';
 import { AUTO_CHECK_MESSAGE } from '../utils/updates';
+import { STORE_BUILD } from '../utils/flavor';
 import { checkOfferEligibility } from '../utils/eligibility';
 import type { EligibilityResult } from '../utils/eligibility';
 import { sessionIdentity } from '../utils/session-identity';
@@ -11,7 +12,7 @@ export default defineContentScript({
   runAt: 'document_idle',
   main(ctx) {
     if (window.top !== window) return;
-    void browser.runtime.sendMessage(AUTO_CHECK_MESSAGE).catch(()=>{});
+    if (!STORE_BUILD) void browser.runtime.sendMessage(AUTO_CHECK_MESSAGE).catch(()=>{});
     let pending: Promise<EligibilityResult> | null = null;
     let probing: Promise<void> | null = null;
     let latest: EligibilityResult | null = null;
