@@ -1,0 +1,67 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync, existsSync } = require('node:fs');
+
+const read = file => readFileSync(file, 'utf8');
+
+test('store flavor is a build-time opt-in, GitHub flavor stays default', () => {
+  assert.match(read('utils/flavor.ts'), /WXT_STORE_BUILD === 'true'/);
+  assert.match(read('scripts/store-build.mjs'), /WXT_STORE_BUILD: 'true'/);
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(pkg.version, '1.2.0');
+  assert.equal(pkg.scripts['zip:store'], 'node scripts/store-build.mjs zip');
+  assert.match(pkg.scripts.zip, /wxt zip -b chrome/);
+  assert.match(pkg.scripts['zip:firefox'], /wxt zip -b firefox/);
+  assert.ok(!/manage updates/i.test(pkg.description));
+});
+
+test('store manifest drops update-checker permissions and update_url, declares AMO data collection', () => {
+  const config = read('wxt.config.ts');
+  assert.match(config, /storeBuild\s*\?\s*\['activeTab', 'scripting', 'storage'\]/);
+  assert.match(config, /storeBuild\s*\?\s*\['https:\/\/chatgpt\.com\/\*'\]/);
+  assert.match(config, /data_collection_permissions/);
+  for (const category of ['authenticationInfo', 'personallyIdentifyingInfo', 'financialAndPaymentInfo']) {
+    assert.ok(config.includes(category), category);
+  }
+  // update_url only in the non-store branch
+  const storeBranch = config.slice(config.indexOf('gecko: storeBuild'), config.indexOf(': { id:'));
+  assert.ok(!storeBranch.includes('update_url'));
+  assert.ok(config.includes('firefox-updates/updates.json'));
+});
+
+test('update checker runtime and UI are gated behind the GitHub flavor', () => {
+  assert.match(read('entrypoints/background.ts'), /if \(!STORE_BUILD\) \{/);
+  assert.match(read('entrypoints/eligibility.content.ts'), /if \(!STORE_BUILD\) void browser\.runtime\.sendMessage\(AUTO_CHECK_MESSAGE\)/);
+  assert.match(read('entrypoints/popup/main.ts'), /if \(!STORE_BUILD\) \{\nconst currentVersion/);
+  assert.match(read('entrypoints/popup/beui/settings-cards.tsx'), /STORE_BUILD/);
+});
+
+test('GitHub flavor suggests the store only when a listing URL is filled in', () => {
+  const html = read('entrypoints/popup/index.html');
+  assert.match(html, /id="store-suggestion" hidden/);
+  assert.match(html, /id="update-banner-store-row" class="hint" hidden/);
+  const main = read('entrypoints/popup/main.ts');
+  assert.match(main, /element\('store-suggestion'\)\.hidden = !storeUrl/);
+  assert.match(main, /element\('update-banner-store-row'\)\.hidden = !\(notify && storeUrl\)/);
+  for (const locale of ['en', 'vi']) {
+    const messages = JSON.parse(read(`public/_locales/${locale}/messages.json`));
+    assert.ok(messages.get_automatic_updates_from_the_store?.message, locale);
+    assert.ok(messages.install_from_the_store?.message, locale);
+  }
+});
+
+test('store submit env example lists the shared pattern with empty values', () => {
+  const example = read('.env.submit.example');
+  for (const key of [
+    'CHROME_EXTENSION_ID', 'CHROME_CLIENT_ID', 'CHROME_CLIENT_SECRET', 'CHROME_REFRESH_TOKEN',
+    'CHROME_PUBLISH_TARGET', 'CHROME_SKIP_SUBMIT_REVIEW',
+    'FIREFOX_EXTENSION_ID', 'FIREFOX_JWT_ISSUER', 'FIREFOX_JWT_SECRET', 'FIREFOX_CHANNEL',
+  ]) assert.match(example, new RegExp('^' + key + '=', 'm'), key);
+  assert.ok(!/(GOCSPX-|ghp_|1\/\/)/.test(example), 'no real secret values');
+  assert.match(read('.gitignore'), /!\.env\.submit\.example/);
+  assert.ok(existsSync('.github/workflows/store-submit.yml'));
+  const workflow = read('.github/workflows/store-submit.yml');
+  assert.match(workflow, /wxt submit/);
+  assert.match(workflow, /secrets\.CHROME_EXTENSION_ID/);
+  assert.match(workflow, /secrets\.FIREFOX_JWT_SECRET/);
+});

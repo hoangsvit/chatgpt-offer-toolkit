@@ -60,6 +60,7 @@ function harness({ check, page, tab = {}, firefox = false }) {
       normalizeUpdate: state => state,
     },
     '../utils/eligibility-badge': messages,
+    '../utils/flavor': { STORE_BUILD: false },
     '../utils/eligibility': { checkOfferEligibility: context => {
       calls.push(context ?? 'tab');
       return check();
