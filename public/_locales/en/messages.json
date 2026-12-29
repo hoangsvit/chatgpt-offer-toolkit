@@ -224,6 +224,12 @@
   "software_updates": {
     "message": "Software updates"
   },
+  "get_automatic_updates_from_the_store": {
+    "message": "Get automatic updates from the store."
+  },
+  "install_from_the_store": {
+    "message": "Install from the store"
+  },
   "new": {
     "message": "New"
   },
@@ -327,7 +333,7 @@
     "message": "Coupon eligible and not redeemed. Seat coverage, total and activation are not verified."
   },
   "extension_description": {
-    "message": "Generate ChatGPT Business promotional checkout links, visit the official offer page, and manage updates. Built by ePlus.DEV."
+    "message": "Check ChatGPT Plus and Business offer eligibility and generate official promotional checkout links. Built by ePlus.DEV."
   },
   "hide_qr_code": {
     "message": "Hide QR code"
