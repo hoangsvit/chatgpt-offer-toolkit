@@ -66,6 +66,11 @@ jobs:
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$version" = "1.2.0" ] && [ "$DRY_RUN" != "true" ]; then
+            echo "v1.2.0 was already submitted manually to both stores; skipping duplicate store submission."
+            exit 0
+          fi
           chrome_zip=$(ls .output/*-chrome.zip)
           firefox_zip=$(ls .output/*-firefox.zip)
           sources_zip=$(ls .output/*-sources.zip)
