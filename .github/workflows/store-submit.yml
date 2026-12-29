@@ -1,0 +1,79 @@
+name: Submit to stores
+
+# Automated store submission for the store flavor (npm run zip:store).
+# First submission of each store item is manual (the item IDs below only exist
+# after that); this workflow ships subsequent versions to both stores.
+# Shared publisher/developer credentials come from repository Actions secrets,
+# following the same env pattern as the other ePlus extensions. Only
+# CHROME_EXTENSION_ID and FIREFOX_EXTENSION_ID are specific to this extension.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (verify credentials only, do not upload or submit)'
+        type: boolean
+        default: true
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-submit
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    env:
+      CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+      CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+      CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+      CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+      CHROME_PUBLISH_TARGET: default
+      CHROME_SKIP_SUBMIT_REVIEW: 'false'
+      FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+      FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+      FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+      FIREFOX_CHANNEL: listed
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          check-latest: true
+          package-manager-cache: false
+      - name: Fail early when per-extension store IDs are missing
+        run: |
+          missing=0
+          if [ -z "$CHROME_EXTENSION_ID" ]; then
+            echo "::error::CHROME_EXTENSION_ID secret is empty. Create the Chrome Web Store item manually first, then add its ID as a repository Actions secret."
+            missing=1
+          fi
+          if [ -z "$FIREFOX_EXTENSION_ID" ]; then
+            echo "::error::FIREFOX_EXTENSION_ID secret is empty. Submit the add-on to AMO manually first, then add its ID/slug as a repository Actions secret."
+            missing=1
+          fi
+          exit $missing
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck && npm test
+      - name: Build store flavor zips
+        run: npm run zip:store
+      - name: Verify store manifests
+        run: npm run check:manifest:store
+      - name: Submit to Chrome Web Store and Firefox Add-ons
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          chrome_zip=$(ls .output/*-chrome.zip)
+          firefox_zip=$(ls .output/*-firefox.zip)
+          sources_zip=$(ls .output/*-sources.zip)
+          echo "Chrome:  $chrome_zip"
+          echo "Firefox: $firefox_zip"
+          echo "Sources: $sources_zip"
+          args=(--chrome-zip "$chrome_zip" --firefox-zip "$firefox_zip" --firefox-sources-zip "$sources_zip")
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          npx wxt submit "${args[@]}"
