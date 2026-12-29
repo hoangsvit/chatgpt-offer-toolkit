@@ -7,9 +7,9 @@ test('official offer and support links remain available in popup',()=>{
  assert.equal(context.exports.PLUS_OFFER_URL,'https://chatgpt.com/explore/plus?promo_campaign=plus-1-month-free');
  assert.equal(context.exports.EPLUS_URL,'https://eplus.dev');assert.equal(context.exports.SUPPORT_URL,'https://t.me/eplus_news');
 });
-test('store listing URLs stay empty until first submission, suggestion hidden',()=>{
- assert.equal(context.exports.CHROME_STORE_URL,'');
- assert.equal(context.exports.FIREFOX_STORE_URL,'');
- assert.equal(context.exports.storeUrlForBrowser(false),'');
- assert.equal(context.exports.storeUrlForBrowser(true),'');
+test('store listing URLs point at the submitted listings',()=>{
+ assert.equal(context.exports.CHROME_STORE_URL,'https://chromewebstore.google.com/detail/iiinoehaopmmhfbacmbeaplimfjlgpnk');
+ assert.equal(context.exports.FIREFOX_STORE_URL,'https://addons.mozilla.org/firefox/addon/chatgpt-offer-toolkit/');
+ assert.equal(context.exports.storeUrlForBrowser(false),context.exports.CHROME_STORE_URL);
+ assert.equal(context.exports.storeUrlForBrowser(true),context.exports.FIREFOX_STORE_URL);
 });
