@@ -224,6 +224,12 @@
   "software_updates": {
     "message": "Cập nhật phần mềm"
   },
+  "get_automatic_updates_from_the_store": {
+    "message": "Nhận cập nhật tự động từ cửa hàng ứng dụng."
+  },
+  "install_from_the_store": {
+    "message": "Cài từ cửa hàng ứng dụng"
+  },
   "new": {
     "message": "Mới"
   },
