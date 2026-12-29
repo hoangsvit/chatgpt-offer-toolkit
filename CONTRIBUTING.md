@@ -46,10 +46,22 @@ update URL. Both use the GitHub release tag `vX.Y.Z`. The update feed reads
 the signed XPI version. Keep the listed and unlisted packages separate.
 
 The first store uploads (v1.2.0) are manual. After that, publishing a new
-stable release calls the store workflow directly. Configure the seven ID
+stable release calls the store workflow directly. Configure the eight ID
 and credential secrets from `.env.submit.example` in repository Actions
-settings. The workflow sets both channels and the Chrome review option.
-Use **Submit to stores** on main with dry run enabled to check credentials.
+settings. Keep the existing Chrome OAuth client and refresh token. Add
+`CHROME_PUBLISHER_ID` from Chrome Web Store Developer Dashboard → Publisher
+→ Settings. This is the publisher ID, distinct from the extension ID.
+The OAuth grant needs the `https://www.googleapis.com/auth/chromewebstore`
+scope for publication.
+
+Use **Submit to stores** on main with dry run enabled, or run
+`node --env-file=.env.submit scripts/submit-store.mjs` after `npm run zip:store`
+locally. Keep `DRY_RUN` unset or set to `true` for local checks. The script
+refreshes the Chrome OAuth token and runs WXT against Chrome API v2
+(`fetchStatus`) and the Firefox add-on details endpoint. This verifies read
+access without uploading. A successful check cannot guarantee write access
+or approval. Live submissions repeat these checks before uploading.
+
 For a live retry, select the published release tag and disable dry run
 only after confirming that neither store has accepted this version.
 Resuming Firefox signing does not resubmit to the stores.

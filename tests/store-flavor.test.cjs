@@ -54,14 +54,16 @@ test('store submit env example lists the shared pattern with empty values', () =
   const example = read('.env.submit.example');
   for (const key of [
     'CHROME_EXTENSION_ID', 'CHROME_CLIENT_ID', 'CHROME_CLIENT_SECRET', 'CHROME_REFRESH_TOKEN',
-    'CHROME_PUBLISH_TARGET', 'CHROME_SKIP_SUBMIT_REVIEW',
-    'FIREFOX_EXTENSION_ID', 'FIREFOX_JWT_ISSUER', 'FIREFOX_JWT_SECRET', 'FIREFOX_CHANNEL',
+    'CHROME_PUBLISHER_ID',
+    'FIREFOX_EXTENSION_ID', 'FIREFOX_JWT_ISSUER', 'FIREFOX_JWT_SECRET',
   ]) assert.match(example, new RegExp('^' + key + '=', 'm'), key);
   assert.ok(!/(GOCSPX-|ghp_|1\/\/)/.test(example), 'no real secret values');
   assert.match(read('.gitignore'), /!\.env\.submit\.example/);
   assert.ok(existsSync('.github/workflows/store-submit.yml'));
   const workflow = read('.github/workflows/store-submit.yml');
-  assert.match(workflow, /wxt submit/);
+  assert.ok(workflow.includes('run: node scripts/submit-store.mjs'));
+  assert.ok(workflow.includes('CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}'));
+  assert.ok(read('.github/workflows/release.yml').includes('CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}'));
   assert.match(workflow, /secrets\.CHROME_EXTENSION_ID/);
   assert.match(workflow, /secrets\.FIREFOX_JWT_SECRET/);
 });

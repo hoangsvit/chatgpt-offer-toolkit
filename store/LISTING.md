@@ -153,7 +153,7 @@ checkout):
 - [ ] Public privacy-policy URL (host `PRIVACY.md`)
 - [ ] Support email / homepage in both dashboards (ePlus.DEV / Telegram
       support link already in the popup)
-- [ ] After first submission: record `CHROME_EXTENSION_ID` and
+- [ ] After first submission: record `CHROME_PUBLISHER_ID`, `CHROME_EXTENSION_ID` and
       `FIREFOX_EXTENSION_ID` as repository Actions secrets, and fill
       `CHROME_STORE_URL` / `FIREFOX_STORE_URL` in `utils/links.ts` so the
       GitHub build starts suggesting the store install

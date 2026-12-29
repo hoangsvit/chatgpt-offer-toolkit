@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Dry run (verify credentials only, do not upload or submit)'
+        description: 'Dry run (check Chrome v2 item and Firefox add-on access without uploading)'
         type: boolean
         default: true
   workflow_call:
@@ -23,6 +23,8 @@ on:
         required: true
     secrets:
       CHROME_EXTENSION_ID:
+        required: true
+      CHROME_PUBLISHER_ID:
         required: true
       CHROME_CLIENT_ID:
         required: true
@@ -81,31 +83,11 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry_run }}
           CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
           CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
           CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
           CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
-          CHROME_PUBLISH_TARGET: default
-          CHROME_SKIP_SUBMIT_REVIEW: 'false'
           FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
           FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
           FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
-          FIREFOX_CHANNEL: listed
-        run: |
-          for key in CHROME_EXTENSION_ID CHROME_CLIENT_ID CHROME_CLIENT_SECRET CHROME_REFRESH_TOKEN FIREFOX_EXTENSION_ID FIREFOX_JWT_ISSUER FIREFOX_JWT_SECRET; do
-            if [ -z "${!key:-}" ]; then
-              echo "::error::Missing repository secret $key"
-              exit 1
-            fi
-          done
-          shopt -s nullglob
-          chrome=(.output/*-chrome.zip)
-          firefox=(.output/*-firefox.zip)
-          sources=(.output/*-sources.zip)
-          [[ ${#chrome[@]} == 1 && ${#firefox[@]} == 1 && ${#sources[@]} == 1 ]]
-          args=(--chrome-zip "${chrome[0]}" --firefox-zip "${firefox[0]}" --firefox-sources-zip "${sources[0]}")
-          case "$DRY_RUN" in
-            true) args+=(--dry-run) ;;
-            false) ;;
-            *) exit 1 ;;
-          esac
-          npx --no-install wxt submit "${args[@]}"
+        run: node scripts/submit-store.mjs
