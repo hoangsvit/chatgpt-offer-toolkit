@@ -54,10 +54,20 @@ settings. Keep the existing Chrome OAuth client and refresh token. Add
 The OAuth grant needs the `https://www.googleapis.com/auth/chromewebstore`
 scope for publication.
 
-Use **Submit to stores** on main with dry run enabled, or run
-`node --env-file=.env.submit scripts/submit-store.mjs` after `npm run zip:store`
-locally. Keep `DRY_RUN` unset or set to `true` for local checks. The script
-refreshes the Chrome OAuth token and runs WXT against Chrome API v2
+Use **Submit to stores** on main with dry run enabled. For a local check,
+copy `.env.submit.example` to `.env.submit` and fill in the eight values.
+Move old ZIPs out of `.output/` before building. WXT keeps archives from
+previous versions and the submission script expects exactly one Chrome,
+one Firefox, and one sources ZIP. Run these commands from the project root
+with `DRY_RUN` unset or set to `true`.
+
+```sh
+npm run zip:store
+npm run check:manifest:store
+node --env-file=.env.submit scripts/submit-store.mjs
+```
+
+The script refreshes the Chrome OAuth token and runs WXT against Chrome API v2
 (`fetchStatus`) and the Firefox add-on details endpoint. This verifies read
 access without uploading. A successful check cannot guarantee write access
 or approval. Live submissions repeat these checks before uploading.
