@@ -37,7 +37,7 @@
     "@types/react-dom": "19.1.9",
     "tailwindcss": "4.1.13",
     "@tailwindcss/vite": "4.3.5",
-    "playwright": "1.56.1"
+    "playwright": "1.66.1"
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
