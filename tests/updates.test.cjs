@@ -9,3 +9,11 @@ test('links never use arbitrary API URLs',()=>{assert.equal(u.releasePage('https
 test('invalid cached metadata ignored',()=>{assert.equal(u.normalizeUpdate({latest:'bad',checkedAt:-1}).latest,null);assert.equal(u.normalizeUpdate({checkedAt:-1}).checkedAt,0);});
 
 test('page update checks are throttled and respect opt-out',()=>{const now=10000000;assert.equal(u.shouldAutoCheck(false,0,now),false);assert.equal(u.shouldAutoCheck(true,0,now),true);assert.equal(u.shouldAutoCheck(undefined,now-899999,now),false);assert.equal(u.shouldAutoCheck(true,now-900000,now),true);assert.equal(u.shouldAutoCheck(true,now+1,now),true);});
+
+test('only installed Firefox builds can carry the unlisted revision',()=>{
+  assert.equal(u.isNewer('v1.2.1','1.2.0.1'),true);
+  assert.equal(u.isNewer('v1.2.0','1.2.0.1'),false);
+  assert.equal(u.isNewer('v1.2.0','1.2.1.1'),false);
+  assert.equal(u.isNewer('v1.2.2','1.2.1'),true);
+  assert.equal(u.releaseVersion({tag_name:'v1.2.0.1',draft:false,prerelease:false}),null);
+});

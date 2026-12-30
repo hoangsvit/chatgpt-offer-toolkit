@@ -201,12 +201,15 @@ export function enhanceFormControls(){
     flushSync(()=>createRoot(host).render(<BillingSelect native={native} id={id}/>));
   }
   for(const id of Object.keys(buttonSpecs) as (keyof typeof buttonSpecs)[]){
-    const native=document.getElementById(id) as HTMLButtonElement;
+    // Store flavor has no update-center, so its native buttons are absent.
+    const native=document.getElementById(id) as HTMLButtonElement | null;
+    if(!native) continue;
     const host=document.createElement('span');host.className='beui-action';host.hidden=native.hidden;native.after(host);native.classList.add('beui-native');
     flushSync(()=>createRoot(host).render(<NativeAction id={id} native={native} host={host}/>));
   }
   for(const [id,label] of [['remember-billing','Remember billing after link succeeds'],['update-auto','Automatically check for updates']] as const){
-    const native=document.getElementById(id) as HTMLInputElement;
+    const native=document.getElementById(id) as HTMLInputElement | null;
+    if(!native) continue;
     const host=document.createElement('span');native.after(host);native.classList.add('beui-native');
     flushSync(()=>createRoot(host).render(<NativeSwitch native={native} label={translate(label)}/>));
   }

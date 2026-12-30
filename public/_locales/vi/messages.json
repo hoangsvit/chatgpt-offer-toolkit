@@ -224,6 +224,12 @@
   "software_updates": {
     "message": "Cập nhật phần mềm"
   },
+  "get_automatic_updates_from_the_store": {
+    "message": "Nhận cập nhật tự động từ cửa hàng ứng dụng."
+  },
+  "install_from_the_store": {
+    "message": "Cài từ cửa hàng ứng dụng"
+  },
   "new": {
     "message": "Mới"
   },
@@ -327,7 +333,7 @@
     "message": "Đủ điều kiện và chưa dùng ưu đãi. Số ghế, tổng tiền và kích hoạt vẫn chưa được xác nhận."
   },
   "extension_description": {
-    "message": "Kiểm tra ưu đãi và tạo liên kết thanh toán ChatGPT Business. Phát triển bởi ePlus.DEV."
+    "message": "Kiểm tra điều kiện ưu đãi ChatGPT Plus và Business, tạo liên kết thanh toán khuyến mãi chính thức. Phát triển bởi ePlus.DEV."
   },
   "hide_qr_code": {
     "message": "Ẩn mã QR"

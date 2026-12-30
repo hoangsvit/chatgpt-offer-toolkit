@@ -53,3 +53,34 @@ test('malformed entries cannot authorize a new AMO submission',async()=>{
 test('disabled AMO files fail immediately without waiting or resubmitting',async()=>{
   await assert.rejects(run([list({...approved,file:{status:'disabled'}})],{delay:async()=>assert.fail('disabled file must not be polled')}),/version file is disabled/);
 });
+
+test('the listed build cannot block signing the unlisted revision of the same release',async()=>{
+  const listed={...approved,channel:'listed'};
+  const revision={...approved,version:version+'.1'};
+  assert.deepEqual(await run([list(listed)],{version:revision.version}),{result:null,calls:1});
+  assert.deepEqual(await run([list(listed,revision),new Response(bytes)],{version:revision.version}),{result:bytes,calls:2});
+});
+
+test('native update feed uses the XPI revision, preserves the tag and rejects listed packages', {skip: process.platform === 'win32'}, t=>{
+  const {mkdtempSync,writeFileSync,rmSync}=require('node:fs');
+  const {execFileSync}=require('node:child_process');
+  const {join}=require('node:path');
+  const dir=mkdtempSync(join(require('node:os').tmpdir(),'firefox-feed-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const id='chatgpt-offer-toolkit@eplus.dev';
+  const update_url='https://github.com/hoangsvit/chatgpt-offer-toolkit/releases/download/firefox-updates/updates.json';
+  function feed(build,listed=false) {
+    const gecko=listed?{id}:{id,update_url};
+    writeFileSync(join(dir,'manifest.json'),JSON.stringify({version:build,browser_specific_settings:{gecko}}));
+    execFileSync('zip',['-q','firefox.xpi','manifest.json'],{cwd:dir});
+    const result=execFileSync(process.execPath,['scripts/firefox-update-manifest.mjs','v'+version,join(dir,'firefox.xpi')],{stdio:'pipe'});
+    return JSON.parse(result).addons[id].updates[0];
+  }
+  for (const build of [version,version+'.1']){
+    const update=feed(build);
+    assert.equal(update.version,build);
+    assert.ok(update.update_link.endsWith('/v'+version+'/firefox.xpi'));
+  }
+  assert.throws(()=>feed(version,true),/does not match/);
+  assert.throws(()=>feed('9.9.9.1'),/does not match/);
+});

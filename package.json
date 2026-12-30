@@ -1,9 +1,9 @@
 {
   "name": "chatgpt-offer-toolkit",
-  "version": "1.1.4",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "Generate ChatGPT Business promotional checkout links, visit the official offer page, and manage updates. Built by ePlus.DEV.",
+  "description": "Check ChatGPT Plus and Business offer eligibility and generate official promotional checkout links. Built by ePlus.DEV.",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -20,7 +20,10 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.cjs",
     "icons": "node scripts/generate-icons.mjs",
-    "test:popup": "node scripts/popup-preview.mjs"
+    "test:popup": "node scripts/popup-preview.mjs",
+    "build:store": "node scripts/store-build.mjs build",
+    "zip:store": "node scripts/store-build.mjs zip",
+    "check:manifest:store": "node scripts/check-manifest.mjs chrome store && node scripts/check-manifest.mjs firefox store"
   },
   "devDependencies": {
     "wxt": "0.21.5",

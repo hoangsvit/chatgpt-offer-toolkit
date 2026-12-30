@@ -82,6 +82,16 @@ jobs:
         id: build
         run: |
           set -euo pipefail
+          # Store and GitHub builds share output directories. Validate store
+          # first so the downloadable PR previews remain GitHub builds.
+          npm run zip:store
+          npm run check:manifest:store
+          for browser in chrome firefox; do
+            archive=(.output/*-"$browser".zip)
+            [[ ${#archive[@]} == 1 ]]
+            unzip -p "${archive[0]}" manifest.json | cmp - ".output/$browser-mv3/manifest.json"
+          done
+          unzip -tq .output/*-sources.zip
           npx --no-install wxt build -b chrome --mv3
           node scripts/check-manifest.mjs chrome
           npx --no-install wxt build -b firefox --mv3

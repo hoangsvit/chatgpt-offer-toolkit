@@ -1,0 +1,172 @@
+name: pr-auto-approve
+
+on:
+  workflow_run:
+    workflows: [Validate and package extensions]
+    types: [completed]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  approve:
+    outputs:
+      number: ${{ steps.pr.outputs.number }}
+      author: ${{ steps.pr.outputs.author }}
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository }}
+
+    steps:
+      - name: Verify bot token
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::EPLUS_BOT_TOKEN is empty. Add it to repository Actions secrets."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.EPLUS_BOT_TOKEN }}
+
+      - name: Verify bot identity
+        run: |
+          BOT_LOGIN="$(gh api user --jq .login)"
+          test "$BOT_LOGIN" = "eplus-bot"
+        env:
+          GH_TOKEN: ${{ secrets.EPLUS_BOT_TOKEN }}
+
+      - name: Resolve the exact validated pull request
+        id: pr
+        env:
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ secrets.EPLUS_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          # A fork can have the same branch name. Require a unique match on
+          # repo, branch, base and commit even if the event has no PR number.
+          matches=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f base=main -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" |
+            jq '[.[] | select(.draft == false and .head.repo.full_name == env.GITHUB_REPOSITORY
+              and .head.ref == env.HEAD_BRANCH and .head.sha == env.HEAD_SHA
+              and .base.ref == "main" and .state == "open"
+              and (.user.login == env.GITHUB_REPOSITORY_OWNER or
+                (.user.login == "dependabot[bot]" and (.head.ref | startswith("dependabot/")))))]')
+          if [ "$(jq length <<<"$matches")" != 1 ]; then
+            echo "::notice::No unique trusted PR for the validated commit."
+            exit 0
+          fi
+          echo "number=$(jq -r '.[0].number' <<<"$matches")" >> "$GITHUB_OUTPUT"
+          echo "author=$(jq -r '.[0].user.login' <<<"$matches")" >> "$GITHUB_OUTPUT"
+          echo "should_approve=true" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for pull request checks
+        if: ${{ steps.pr.outputs.should_approve == 'true' }}
+        run: |
+          for attempt in {1..60}; do
+            CHECKS="$(gh pr checks "$PR_NUMBER" \
+              --repo "$GITHUB_REPOSITORY" \
+              --json bucket,name,workflow)"
+
+            FAILING_COUNT="$(jq '[.[] | select(.workflow != env.APPROVAL_WORKFLOW and (.bucket == "fail" or .bucket == "cancel"))] | length' <<<"$CHECKS")"
+            if [ "$FAILING_COUNT" -gt 0 ]; then
+              jq -r '.[] | select(.workflow != env.APPROVAL_WORKFLOW and (.bucket == "fail" or .bucket == "cancel")) | "::error::\(.workflow): \(.name) failed"' <<<"$CHECKS"
+              exit 1
+            fi
+
+            PENDING_COUNT="$(jq '[.[] | select(.workflow != env.APPROVAL_WORKFLOW and .bucket == "pending")] | length' <<<"$CHECKS")"
+            if [ "$PENDING_COUNT" -eq 0 ]; then
+              exit 0
+            fi
+
+            echo "Waiting for $PENDING_COUNT pull request check(s) before approving (attempt $attempt/60)."
+            sleep 10
+          done
+
+          echo "::error::Timed out waiting for pull request checks to finish."
+          exit 1
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          APPROVAL_WORKFLOW: ${{ github.workflow }}
+          GH_TOKEN: ${{ secrets.EPLUS_BOT_TOKEN }}
+
+      - name: Approve pull request
+        if: ${{ steps.pr.outputs.should_approve == 'true' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
+            jq -e '.head.sha == env.HEAD_SHA and .base.ref == "main" and .state == "open" and .draft == false' >/dev/null
+          APPROVED_FOR_HEAD="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" \
+            --paginate \
+            --jq ".[] | select(.user.login == \"eplus-bot\" and .state == \"APPROVED\" and .commit_id == \"$HEAD_SHA\") | .id" \
+            | tail -n 1)"
+
+          if [ -z "$APPROVED_FOR_HEAD" ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" \
+              -f event=APPROVE -f commit_id="$HEAD_SHA" -f body="$APPROVAL_REVIEW_BODY" --silent
+          fi
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          APPROVAL_REVIEW_BODY: |
+            Approved by @eplus-bot after all pull request checks passed.
+
+            CI run: ${{ github.event.workflow_run.html_url }}
+          GH_TOKEN: ${{ secrets.EPLUS_BOT_TOKEN }}
+
+      - name: Upsert CI approval comment
+        if: ${{ steps.pr.outputs.should_approve == 'true' }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha)
+          test "$current" = "$HEAD_SHA"
+          COMMENT_ID="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --paginate \
+            --jq ".[] | select(.user.login == \"eplus-bot\" and (.body | contains(\"$COMMENT_MARKER\"))) | .id" \
+            | tail -n 1)"
+
+          APPROVAL_COMMENT="$(printf '%s\n' \
+            "$COMMENT_MARKER" \
+            "" \
+            "![CI passed](https://img.shields.io/badge/CI-passed-brightgreen)" \
+            "" \
+            "Approved by @eplus-bot after all pull request checks passed." \
+            "" \
+            "CI updated: $CI_UPDATED_AT" \
+            "CI attempt: #$CI_RUN_ATTEMPT" \
+            "Approval workflow: #$APPROVAL_RUN_NUMBER.$APPROVAL_RUN_ATTEMPT" \
+            "" \
+            "CI run: $CI_RUN_URL")"
+
+          if [ -n "$COMMENT_ID" ]; then
+            gh api \
+              --method PATCH \
+              "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID" \
+              -f body="$APPROVAL_COMMENT"
+          else
+            gh api \
+              --method POST \
+              "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+              -f body="$APPROVAL_COMMENT"
+          fi
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          COMMENT_MARKER: "<!-- eplus-bot-ci-approval -->"
+          CI_UPDATED_AT: ${{ github.event.workflow_run.updated_at }}
+          CI_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          CI_RUN_URL: ${{ github.event.workflow_run.html_url }}
+          APPROVAL_RUN_NUMBER: ${{ github.run_number }}
+          APPROVAL_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GH_TOKEN: ${{ secrets.EPLUS_BOT_TOKEN }}
+
+  merge-dependabot:
+    needs: approve
+    if: needs.approve.outputs.author == 'dependabot[bot]'
+    uses: ./.github/workflows/dependabot-auto-merge.yml
+    with:
+      pr_number: ${{ needs.approve.outputs.number }}
+      head_sha: ${{ github.event.workflow_run.head_sha }}
+    secrets:
+      EPLUS_BOT_TOKEN: ${{ secrets.EPLUS_BOT_TOKEN }}

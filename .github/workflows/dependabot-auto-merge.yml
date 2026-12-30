@@ -1,0 +1,36 @@
+name: dependabot-auto-merge
+
+on:
+  workflow_call:
+    inputs:
+      pr_number:
+        required: true
+        type: string
+      head_sha:
+        required: true
+        type: string
+    secrets:
+      EPLUS_BOT_TOKEN:
+        required: true
+
+permissions: {}
+
+jobs:
+  dependabot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge only the approved Dependabot commit
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+          HEAD_SHA: ${{ inputs.head_sha }}
+          GH_TOKEN: ${{ secrets.EPLUS_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[a-f0-9]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
+            jq -e '.user.login == "dependabot[bot]" and .state == "open" and .draft == false
+              and .head.repo.full_name == env.GITHUB_REPOSITORY and .head.sha == env.HEAD_SHA
+              and (.head.ref | startswith("dependabot/")) and .base.ref == "main"' >/dev/null
+          gh pr checks "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json bucket |
+            jq -e 'length > 0 and all(.[]; .bucket == "pass" or .bucket == "skipping")' >/dev/null
+          gh pr merge --merge --delete-branch --match-head-commit "$HEAD_SHA" "$PR_NUMBER" --repo "$GITHUB_REPOSITORY"

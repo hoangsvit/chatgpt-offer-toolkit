@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { Collapsible, CollapsibleContent, CollapsibleIndicator, CollapsibleTrigger } from './collapsible';
 import { translate } from '../i18n';
+import { STORE_BUILD } from '../../../utils/flavor';
 
 const OPEN_CHECKOUT = 'offer-toolkit-open-checkout';
 type CardId = 'checkout-preferences' | 'update-center';
@@ -24,10 +25,13 @@ function SettingsCards({ checkout, updates }: { checkout: HTMLElement; updates: 
     return () => document.removeEventListener(OPEN_CHECKOUT,openCheckout);
   }, []);
 
-  return ([
-    {id:'checkout-preferences',title:'Checkout defaults',content:checkout},
-    {id:'update-center',title:'Software updates',content:updates},
-  ] as const).map(({id,title,content}) => (
+  // Store builds are updated by the store, so there is no update center.
+  return (STORE_BUILD
+    ? [{id:'checkout-preferences',title:'Checkout defaults',content:checkout}] as const
+    : [
+        {id:'checkout-preferences',title:'Checkout defaults',content:checkout},
+        {id:'update-center',title:'Software updates',content:updates},
+      ] as const).map(({id,title,content}) => (
     <Collapsible key={id} id={id} className="advanced settings-card"
       open={active===id} onOpenChange={open=>setActive(open?id:null)}>
       <CollapsibleTrigger className="settings-trigger-row">

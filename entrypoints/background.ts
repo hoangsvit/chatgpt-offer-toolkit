@@ -4,9 +4,14 @@ import { RELEASE_API, UPDATE_KEY, AUTO_KEY, CHECK_MESSAGE, AUTO_CHECK_MESSAGE, A
 import type { UpdateState } from '../utils/updates';
 import { BADGE_MESSAGE, badgeFor, CHECK_POPUP_MESSAGE, CHECK_TAB_MESSAGE, isChatGPTUrl, ELIGIBILITY_PENDING_MESSAGE, ELIGIBILITY_RESULT_MESSAGE } from '../utils/eligibility-badge';
 import { checkOfferEligibility } from '../utils/eligibility';
+import { STORE_BUILD } from '../utils/flavor';
 import type { EligibilityResult } from '../utils/eligibility';
 
 export default defineBackground(() => {
+  function run(task: Promise<unknown>) {void task.catch(()=>{});}
+  // GitHub flavor only: store builds get updates from the store itself and
+  // ship without the alarms permission or the api.github.com host permission.
+  if (!STORE_BUILD) {
   let pending: Promise<UpdateState> | null = null;
   function check(): Promise<UpdateState> {
     if(pending) return pending;
@@ -53,7 +58,6 @@ export default defineBackground(() => {
     void checkIfDue().then(sendResponse,()=>sendResponse({latest:null,checkedAt:Date.now(),error:'Unable to check for updates.'}));
     return true;
   });
-  function run(task: Promise<unknown>) {void task.catch(()=>{});}
   browser.runtime.onInstalled.addListener(()=>run(configure()));
   browser.runtime.onStartup.addListener(()=>run(configure()));
   browser.alarms.onAlarm.addListener(alarm=>{if(alarm.name===ALARM_NAME)run(checkIfDue());});
@@ -63,6 +67,8 @@ export default defineBackground(() => {
     void check().then(sendResponse,()=>sendResponse({latest:null,checkedAt:Date.now(),error:'Unable to check for updates.'}));
     return true;
   });
+  run(configure());
+  }
   // Toolbar badges are per-tab; never use a global account result or persist it.
   type FallbackCheck = {pending?: Promise<EligibilityResult | undefined>; result?: EligibilityResult};
   const revision = new Map<number, symbol>();
@@ -203,5 +209,4 @@ export default defineBackground(() => {
     })().then(()=>sendResponse(true),()=>sendResponse(false));
     return true;
   });
-  run(configure());
 });

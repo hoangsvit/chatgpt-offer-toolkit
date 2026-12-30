@@ -1,0 +1,100 @@
+name: Submit to stores
+
+# Automated store submission for the store flavor (npm run zip:store).
+# First submission of each store item is manual (the item IDs below only exist
+# after that); this workflow ships subsequent versions to both stores.
+# Shared publisher/developer credentials come from repository Actions secrets,
+# following the same env pattern as the other ePlus extensions. Only
+# CHROME_EXTENSION_ID and FIREFOX_EXTENSION_ID are specific to this extension.
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: 'Target store (select only the failed store for a retry)'
+        type: choice
+        options: [both, chrome, firefox]
+        default: both
+        required: true
+      dry_run:
+        description: 'Dry run (check access to the selected stores without uploading)'
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      dry_run:
+        type: boolean
+        default: true
+      release_tag:
+        type: string
+        required: true
+    secrets:
+      CHROME_EXTENSION_ID:
+        required: true
+      CHROME_PUBLISHER_ID:
+        required: true
+      CHROME_CLIENT_ID:
+        required: true
+      CHROME_CLIENT_SECRET:
+        required: true
+      CHROME_REFRESH_TOKEN:
+        required: true
+      FIREFOX_EXTENSION_ID:
+        required: true
+      FIREFOX_JWT_ISSUER:
+        required: true
+      FIREFOX_JWT_SECRET:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-submit
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          check-latest: true
+          package-manager-cache: false
+      - name: Require the published release commit for live submissions
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          test "${RELEASE_TAG:-$tag}" = "$tag"
+          if [ "$tag" = v1.2.0 ]; then
+            echo "::error::The initial store upload is manual. Do not resubmit v1.2.0."
+            exit 1
+          fi
+          test "$(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq .sha)" = "$GITHUB_SHA"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck && npm test
+      - name: Build store flavor zips
+        run: npm run zip:store
+      - name: Verify store manifests
+        run: npm run check:manifest:store
+      - name: Submit to Chrome Web Store and Firefox Add-ons
+        env:
+          STORE_TARGET: ${{ inputs.store || 'both' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+        run: node scripts/submit-store.mjs

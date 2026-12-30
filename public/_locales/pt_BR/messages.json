@@ -224,6 +224,12 @@
   "software_updates": {
     "message": "Atualizações"
   },
+  "get_automatic_updates_from_the_store": {
+    "message": "Receba atualizações automáticas pela loja."
+  },
+  "install_from_the_store": {
+    "message": "Instalar pela loja"
+  },
   "new": {
     "message": "Nova"
   },
@@ -327,7 +333,7 @@
     "message": "Cupom elegível e não resgatado. Vagas, valor total e ativação ainda precisam ser confirmados."
   },
   "extension_description": {
-    "message": "Confira ofertas e gere links de pagamento do ChatGPT Business. Por ePlus.DEV."
+    "message": "Confira sua elegibilidade para ofertas do ChatGPT Plus e Business e gere links de pagamento promocionais oficiais. Por ePlus.DEV."
   },
   "hide_qr_code": {
     "message": "Ocultar código QR"

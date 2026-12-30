@@ -3,7 +3,9 @@ node_modules/
 .output/
 .env*
 !.env.example
+!.env.submit.example
 
 public/icon/
 
 yarn.lock
+artifacts/
