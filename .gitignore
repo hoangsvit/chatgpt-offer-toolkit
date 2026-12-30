@@ -9,3 +9,4 @@ public/icon/
 
 yarn.lock
 artifacts/
+dist/

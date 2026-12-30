@@ -53,15 +53,9 @@ jobs:
         run: npm ci --no-audit --no-fund
       - if: steps.plan.outputs.publish == 'true'
         run: npm run typecheck && npm test && npm run build:all
-      - if: steps.plan.outputs.publish == 'true'
-        run: node scripts/check-manifest.mjs chrome && node scripts/check-manifest.mjs firefox
-      - name: Package
+      - name: Validate and package GitHub builds
         if: steps.plan.outputs.publish == 'true'
-        run: |
-          mkdir -p dist
-          (cd .output/chrome-mv3 && zip -qr ../../dist/chrome.zip .)
-          (cd .output/firefox-mv3 && zip -qr ../../dist/firefox-unsigned.zip .)
-          (cd dist && sha256sum chrome.zip firefox-unsigned.zip > SHA256SUMS.txt)
+        run: bash scripts/package-release.sh
       - name: Publish stable release
         if: steps.plan.outputs.publish == 'true'
         env:
@@ -79,7 +73,7 @@ jobs:
               tag_options=(--verify-tag)
             fi
           fi
-          gh release create "$RELEASE_TAG" dist/chrome.zip dist/firefox-unsigned.zip dist/SHA256SUMS.txt \
+          gh release create "$RELEASE_TAG" dist/chrome.zip dist/edge.zip dist/opera.zip dist/firefox-unsigned.zip dist/sources.zip dist/SHA256SUMS.txt \
             "${tag_options[@]}" --notes "$(cat .github/release-notes.md)" --generate-notes --latest
   sign-firefox:
     needs: release

@@ -31,7 +31,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import { execFileSync } from 'node:child_process';
-          const {GITHUB_REPOSITORY:repo,GITHUB_RUN_ID:run,GITHUB_RUN_ATTEMPT:attempt,PR_NUMBER:pr,PR_HEAD:head,PREVIEW_PHASE:phase,TEST_RESULT:test,BUILD_RESULT:build,JOB_RESULT:job,CHROME_ARTIFACT:chrome,FIREFOX_ARTIFACT:firefox,POPUP_REQUESTED:popup}=process.env;
+          const {GITHUB_REPOSITORY:repo,GITHUB_RUN_ID:run,GITHUB_RUN_ATTEMPT:attempt,PR_NUMBER:pr,PR_HEAD:head,PREVIEW_PHASE:phase,TEST_RESULT:test,BUILD_RESULT:build,JOB_RESULT:job,CHROME_ARTIFACT:chrome,EDGE_ARTIFACT:edge,OPERA_ARTIFACT:opera,FIREFOX_ARTIFACT:firefox,POPUP_REQUESTED:popup}=process.env;
           if (!/^\d+$/.test(pr)||!/^\d+$/.test(run)||!/^\d+$/.test(attempt)||!/^\w+\/[\w.-]+$/.test(repo)||! /^[a-f0-9]{40}$/.test(head)) throw Error('Invalid PR metadata');
           const api=(...args)=>JSON.parse(execFileSync('gh',['api',...args],{encoding:'utf8'}));
           const endpoint='repos/'+repo;
@@ -45,12 +45,12 @@ jobs:
           const runUrl='https://github.com/'+repo+'/actions/runs/'+run;
           let lines=['### Extension build preview','','Commit: `'+head.slice(0,7)+'`'];
           if(phase==='start'){
-           lines.push('','⏳ **Building and testing…**','','Downloads will appear here only after unit tests and both builds pass.');
+           lines.push('','⏳ **Building and testing…**','','Downloads will appear here only after unit tests and all four browser builds pass.');
           }else if(job==='success'&&test==='success'&&build==='success'){
-           const selected=[chrome,firefox];
+           const selected=[chrome,edge,opera,firefox];
            if(selected.every(id=>typeof id==='string'&&/^\d+$/.test(id))){
             lines.push('','✅ **Build and unit tests passed**','','| Package | Download |','| --- | --- |');
-            for(const [i,label] of ['Chrome / Edge','Firefox (unsigned)'].entries())lines.push('| '+label+' | [Download ZIP]('+runUrl+'/artifacts/'+selected[i]+') |');
+            for(const [i,label] of ['Chrome / Brave / Vivaldi','Edge','Opera','Firefox (unsigned)'].entries())lines.push('| '+label+' | [Download ZIP]('+runUrl+'/artifacts/'+selected[i]+') |');
             if(popup==='true')lines.push('| Popup screenshots | [View separate preview job and artifacts]('+runUrl+') |');
             lines.push('','GitHub login may be required. Extract the downloaded ZIP once, then load the directory containing manifest.json. Artifacts expire according to repository retention settings.');
            }else lines.push('','⚠️ **Build finished, but required artifacts are missing.**','','Downloads withheld.');
@@ -78,7 +78,7 @@ jobs:
       - name: Typecheck and unit tests
         id: tests
         run: npm run typecheck && npm test
-      - name: Build and validate both browsers
+      - name: Validate store builds and package four GitHub builds
         id: build
         run: |
           set -euo pipefail
@@ -92,10 +92,8 @@ jobs:
             unzip -p "${archive[0]}" manifest.json | cmp - ".output/$browser-mv3/manifest.json"
           done
           unzip -tq .output/*-sources.zip
-          npx --no-install wxt build -b chrome --mv3
-          node scripts/check-manifest.mjs chrome
-          npx --no-install wxt build -b firefox --mv3
-          node scripts/check-manifest.mjs firefox
+          npm run build:all
+          bash scripts/package-release.sh
       - name: Read installed Playwright version
         id: version
         run: |
@@ -109,12 +107,32 @@ jobs:
           if ! git diff --quiet HEAD^1 HEAD -- entrypoints/popup public/_locales scripts/popup-preview.mjs; then
             echo 'run=true' >> "$GITHUB_OUTPUT"
           fi
-      - name: Upload Chrome and Edge package
+      - name: Upload Chrome package
         id: chrome
         uses: actions/upload-artifact@v7.0.2
         with:
           name: extension-chrome
           path: .output/chrome-mv3/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - name: Upload Edge package
+        id: edge
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: extension-edge
+          path: .output/edge-mv3/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - name: Upload Opera package
+        id: opera
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: extension-opera
+          path: .output/opera-mv3/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -140,12 +158,14 @@ jobs:
           BUILD_RESULT: ${{ steps.build.outcome }}
           JOB_RESULT: ${{ job.status }}
           CHROME_ARTIFACT: ${{ steps.chrome.outputs.artifact-id }}
+          EDGE_ARTIFACT: ${{ steps.edge.outputs.artifact-id }}
+          OPERA_ARTIFACT: ${{ steps.opera.outputs.artifact-id }}
           FIREFOX_ARTIFACT: ${{ steps.firefox.outputs.artifact-id }}
           POPUP_REQUESTED: ${{ steps.popup.outputs.run == 'true' || vars.RUN_POPUP_PLAYWRIGHT == 'true' }}
         run: |
           node --input-type=module <<'NODE'
           import { execFileSync } from 'node:child_process';
-          const {GITHUB_REPOSITORY:repo,GITHUB_RUN_ID:run,GITHUB_RUN_ATTEMPT:attempt,PR_NUMBER:pr,PR_HEAD:head,PREVIEW_PHASE:phase,TEST_RESULT:test,BUILD_RESULT:build,JOB_RESULT:job,CHROME_ARTIFACT:chrome,FIREFOX_ARTIFACT:firefox,POPUP_REQUESTED:popup}=process.env;
+          const {GITHUB_REPOSITORY:repo,GITHUB_RUN_ID:run,GITHUB_RUN_ATTEMPT:attempt,PR_NUMBER:pr,PR_HEAD:head,PREVIEW_PHASE:phase,TEST_RESULT:test,BUILD_RESULT:build,JOB_RESULT:job,CHROME_ARTIFACT:chrome,EDGE_ARTIFACT:edge,OPERA_ARTIFACT:opera,FIREFOX_ARTIFACT:firefox,POPUP_REQUESTED:popup}=process.env;
           if (!/^\d+$/.test(pr)||!/^\d+$/.test(run)||!/^\d+$/.test(attempt)||!/^\w+\/[\w.-]+$/.test(repo)||! /^[a-f0-9]{40}$/.test(head)) throw Error('Invalid PR metadata');
           const api=(...args)=>JSON.parse(execFileSync('gh',['api',...args],{encoding:'utf8'}));
           const endpoint='repos/'+repo;
@@ -159,12 +179,12 @@ jobs:
           const runUrl='https://github.com/'+repo+'/actions/runs/'+run;
           let lines=['### Extension build preview','','Commit: `'+head.slice(0,7)+'`'];
           if(phase==='start'){
-           lines.push('','⏳ **Building and testing…**','','Downloads will appear here only after unit tests and both builds pass.');
+           lines.push('','⏳ **Building and testing…**','','Downloads will appear here only after unit tests and all four browser builds pass.');
           }else if(job==='success'&&test==='success'&&build==='success'){
-           const selected=[chrome,firefox];
+           const selected=[chrome,edge,opera,firefox];
            if(selected.every(id=>typeof id==='string'&&/^\d+$/.test(id))){
             lines.push('','✅ **Build and unit tests passed**','','| Package | Download |','| --- | --- |');
-            for(const [i,label] of ['Chrome / Edge','Firefox (unsigned)'].entries())lines.push('| '+label+' | [Download ZIP]('+runUrl+'/artifacts/'+selected[i]+') |');
+            for(const [i,label] of ['Chrome / Brave / Vivaldi','Edge','Opera','Firefox (unsigned)'].entries())lines.push('| '+label+' | [Download ZIP]('+runUrl+'/artifacts/'+selected[i]+') |');
             if(popup==='true')lines.push('| Popup screenshots | [View separate preview job and artifacts]('+runUrl+') |');
             lines.push('','GitHub login may be required. Extract the downloaded ZIP once, then load the directory containing manifest.json. Artifacts expire according to repository retention settings.');
            }else lines.push('','⚠️ **Build finished, but required artifacts are missing.**','','Downloads withheld.');

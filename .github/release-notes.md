@@ -11,11 +11,13 @@ Choose a file under **Assets** below. The source archives are for developers.
 
 | Browser | File | Install or update |
 | --- | --- | --- |
-| Chrome or Edge | `chrome.zip` | Extract the ZIP. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, and select **Load unpacked**, then choose the folder containing `manifest.json`. For updates, replace the files in the same folder and click **Reload**. |
+| Chrome, Brave or Vivaldi | `chrome.zip` | Extract the ZIP. Open your extensions page, enable **Developer mode**, and select **Load unpacked**, then choose the folder containing `manifest.json`. For updates, replace the files in the same folder and click **Reload**. |
+| Microsoft Edge | `edge.zip` | Extract the ZIP and open `edge://extensions`. Enable **Developer mode** and select **Load unpacked**. |
+| Opera | `opera.zip` | Extract the ZIP and open `opera://extensions`. Enable **Developer mode** and select **Load unpacked**. |
 | Firefox | `firefox.xpi` | Once the signed file appears, open `about:addons` and choose **⚙ → Install Add-on From File**. Firefox can update this build automatically through the project’s feed. |
 | Firefox testing | `firefox-unsigned.zip` | Extract the ZIP and load `manifest.json` through **Load Temporary Add-on** at `about:debugging#/runtime/this-firefox`. The installation ends on restart. |
 
-The signed Firefox build adds `.1` to the release version to distinguish it from the store build. `SHA256SUMS.txt` covers the Chrome and Firefox ZIPs. GitHub builds include **Settings → Software updates** for release notifications.
+The signed Firefox build adds `.1` to the release version to distinguish it from the store build. `SHA256SUMS.txt` covers all four browser ZIPs and `sources.zip`. GitHub builds include **Settings → Software updates** for release notifications.
 
 ### Check an offer
 
