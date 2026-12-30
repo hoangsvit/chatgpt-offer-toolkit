@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 const browser = process.argv[2];
-assert.ok(['chrome', 'firefox'].includes(browser));
+assert.ok(['chrome', 'edge', 'opera', 'firefox'].includes(browser));
 // Flavor: 'github' (default, self-distributed) or 'store' (listed builds,
 // no update checker permissions / update_url, AMO data collection declared).
 const flavor = process.argv[3] ?? 'github';
 assert.ok(['github', 'store'].includes(flavor));
 const store = flavor === 'store';
+if (store) assert.ok(['chrome', 'firefox'].includes(browser));
 const directory = '.output/' + browser + '-mv3/';
 const manifest = JSON.parse(readFileSync(directory + 'manifest.json', 'utf8'));
 assert.equal(manifest.manifest_version, 3);
@@ -56,7 +57,10 @@ if (store) {
   assert.ok(manifest.host_permissions.includes('https://api.github.com/*'));
 }
 assert.ok(manifest.background?.service_worker || manifest.background?.scripts?.length);
-if (browser === 'firefox') {
+if (browser !== 'firefox') {
+  assert.ok(manifest.background.service_worker);
+  assert.equal(manifest.browser_specific_settings, undefined);
+} else {
   const gecko = manifest.browser_specific_settings?.gecko;
   assert.equal(gecko?.id, 'chatgpt-offer-toolkit@eplus.dev');
   assert.equal(gecko.strict_min_version, store ? '140.0' : '128.0');

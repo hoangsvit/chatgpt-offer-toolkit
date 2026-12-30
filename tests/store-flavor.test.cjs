@@ -87,5 +87,21 @@ test('a new release submits directly and PR validation exercises both builds', (
   assert.ok(release.includes('uses: ./.github/workflows/store-submit.yml'));
   assert.match(submit, /workflow_call:/);
   assert.doesNotMatch(submit.split('- name: Submit to Chrome')[0], /secrets\./);
-  assert.match(validate, /npm run zip:store[\s\S]*npm run check:manifest:store[\s\S]*wxt build -b chrome/);
+  assert.match(validate, /npm run zip:store[\s\S]*npm run check:manifest:store[\s\S]*npm run build:all[\s\S]*bash scripts\/package-release\.sh/);
+});
+
+test('GitHub packaging covers all browser targets and keeps stable asset names', () => {
+  const {scripts} = JSON.parse(read('package.json'));
+  const release = read('.github/workflows/release.yml');
+  const validate = read('.github/workflows/validate.yml');
+  for (const browser of ['chrome', 'edge', 'opera', 'firefox']) {
+    for (const mode of ['build', 'zip']) {
+      assert.ok(scripts[mode + ':all'].includes('wxt ' + mode + ' -b ' + browser + ' --mv3'));
+    }
+    assert.ok(validate.includes('path: .output/' + browser + '-mv3/'));
+    const asset = browser === 'firefox' ? 'firefox-unsigned.zip' : browser + '.zip';
+    assert.ok(release.includes('dist/' + asset));
+    assert.ok(read('.github/release-notes.md').includes(asset));
+  }
+  assert.ok(release.includes('dist/sources.zip dist/SHA256SUMS.txt'));
 });

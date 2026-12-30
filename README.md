@@ -27,19 +27,22 @@ If you’re moving from an unpacked Chrome or Edge installation, disable the old
 ### From GitHub Releases
 
 [![Download Chrome ZIP](https://img.shields.io/badge/Chrome-ZIP-1967D2?logo=googlechrome&logoColor=white)](https://github.com/hoangsvit/chatgpt-offer-toolkit/releases/latest/download/chrome.zip)
-[![Download Edge ZIP](https://img.shields.io/badge/Edge-ZIP-0078D4)](https://github.com/hoangsvit/chatgpt-offer-toolkit/releases/latest/download/chrome.zip)
+[![Download Edge ZIP](https://img.shields.io/badge/Edge-ZIP-0078D4)](https://github.com/hoangsvit/chatgpt-offer-toolkit/releases/latest)
+[![Download Opera ZIP](https://img.shields.io/badge/Opera-ZIP-FF1B2D)](https://github.com/hoangsvit/chatgpt-offer-toolkit/releases/latest)
 [![Find the signed Firefox XPI in release assets](https://img.shields.io/badge/Firefox-Signed%20XPI-C2410C?logo=firefoxbrowser&logoColor=white)](https://github.com/hoangsvit/chatgpt-offer-toolkit/releases/latest)
 [![Download Firefox test ZIP](https://img.shields.io/badge/Firefox-Test%20ZIP-59636E?logo=firefoxbrowser&logoColor=white)](https://github.com/hoangsvit/chatgpt-offer-toolkit/releases/latest/download/firefox-unsigned.zip)
 
-Open **Assets** on the [latest release](https://github.com/hoangsvit/chatgpt-offer-toolkit/releases/latest) or choose a [specific release](https://github.com/hoangsvit/chatgpt-offer-toolkit/releases). Chrome and Edge use the same ZIP.
+Open **Assets** on the [latest release](https://github.com/hoangsvit/chatgpt-offer-toolkit/releases/latest) or choose a [specific release](https://github.com/hoangsvit/chatgpt-offer-toolkit/releases). For releases without a dedicated Edge or Opera ZIP, use `chrome.zip`. Brave and Vivaldi also use the Chrome package.
 
 | Package | Installation |
 | --- | --- |
-| `chrome.zip` | Extract to a permanent folder. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`. |
+| `chrome.zip` | Extract to a permanent folder. Open `chrome://extensions`, `brave://extensions` or `vivaldi://extensions`, enable **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`. |
+| `edge.zip` | Extract to a permanent folder. Open `edge://extensions`, enable **Developer mode** and choose **Load unpacked**. |
+| `opera.zip` | Extract to a permanent folder. Open `opera://extensions`, enable **Developer mode** and choose **Load unpacked**. |
 | `firefox.xpi` | Mozilla signs this file separately, so it may appear later. Open `about:addons`, select the gear icon, choose **Install Add-on From File**, and select the XPI. |
 | `firefox-unsigned.zip` | For temporary testing, extract the ZIP, open `about:debugging#/runtime/this-firefox`, select **Load Temporary Add-on**, and choose `manifest.json`. Firefox removes the temporary installation on restart. |
 
-`SHA256SUMS.txt` lists checksums for the two browser ZIPs. The automatically generated source archives are for development.
+`SHA256SUMS.txt` lists checksums for the browser ZIPs and `sources.zip` when present. Source archives are for development.
 
 ## Quick start
 
@@ -88,7 +91,7 @@ Hover over the icon for each plan’s status. The badge covers **Plus** and **Bu
 | Installed from | How to update |
 | --- | --- |
 | Chrome Web Store or Firefox Add-ons | The browser handles updates. Store builds omit the GitHub update checker and the **Software updates** panel. |
-| GitHub ZIP for Chrome or Edge | Extract the new `chrome.zip` into the same folder, then choose **Reload** on the browser’s extensions page. |
+| GitHub ZIP for Chromium browsers | Extract the new ZIP for your browser into the same folder, then choose **Reload** on the browser’s extensions page. |
 | Signed Firefox XPI from GitHub | Firefox checks the project’s update feed when add-on updates are enabled. The extra `.1` identifies the GitHub build. For example, release `v1.2.0` uses `1.2.0.1` on GitHub and `1.2.0` on Firefox Add-ons. |
 
 On a GitHub build, open **Settings → Software updates** to see your installed version, latest GitHub release, and last check time. Choose **Check now** to refresh. **Skip this version** hides that release’s notification and leaves browser updates unchanged.
