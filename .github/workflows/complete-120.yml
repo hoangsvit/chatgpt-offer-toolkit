@@ -1,0 +1,80 @@
+name: Complete v1.2.0 downloads
+on:
+  push:
+    branches: [release/complete-1.2.0-assets]
+    paths: ['.github/workflows/complete-120.yml']
+permissions:
+  contents: read
+concurrency: extension-release
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: refs/tags/v1.2.0
+          path: original
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: original/.nvmrc
+          package-manager-cache: false
+      - working-directory: original
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d898621c3055af9e50aee30e7d8cf15c780f4087
+          mkdir ../downloads
+          git archive --format=zip --output=../downloads/sources.zip HEAD
+          npm ci --no-audit --no-fund
+          for browser in edge opera; do
+            ./node_modules/.bin/wxt build -b "$browser" --mv3
+            node ../scripts/check-manifest.mjs "$browser"
+            (cd ".output/$browser-mv3" && zip -qr "../../../downloads/$browser.zip" .)
+          done
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: additional-downloads
+          path: downloads/*.zip
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: additional-downloads
+          path: downloads
+      - name: Preserve original packages and complete the same release
+        working-directory: downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: hoangsvit/chatgpt-offer-toolkit
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/releases/tags/v1.2.0 > release.json
+          jq -e '.id == 503365490 and .immutable == false and (.assets | length) == 3 and .updated_at == "2026-12-30T03:18:02Z"' release.json
+          gh release download v1.2.0 -p chrome.zip -p firefox-unsigned.zip -p SHA256SUMS.txt
+          sha256sum -c <<'HASHES'
+          4079add861e3e5031a398b218ce952bb2478fee7c7225fbcd0ecda602bd8ec7f  chrome.zip
+          3ab9bc7a71a254d1629b959d4b8d5cef3a72d347be55fadfbe4738d2129a351a  firefox-unsigned.zip
+          4056034290ba444d911bed22aa08928d6339a8cf29e58f520923419ad0a9324d  SHA256SUMS.txt
+          HASHES
+          for file in chrome.zip edge.zip opera.zip firefox-unsigned.zip sources.zip; do
+            unzip -tq "$file"
+          done
+          sha256sum chrome.zip edge.zip opera.zip firefox-unsigned.zip sources.zip > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          gh release upload v1.2.0 edge.zip opera.zip sources.zip
+          gh release upload v1.2.0 SHA256SUMS.txt --clobber
+          gh release edit v1.2.0 --notes-file ../.github/notes-120.md
