@@ -221,7 +221,7 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install preview dependencies
         run: npm ci --no-audit --no-fund
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: extension-chrome
           path: .output/chrome-mv3
