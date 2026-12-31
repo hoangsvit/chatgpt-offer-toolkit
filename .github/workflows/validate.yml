@@ -104,7 +104,7 @@ jobs:
         id: popup
         if: github.event_name == 'pull_request'
         run: |
-          if ! git diff --quiet HEAD^1 HEAD -- entrypoints/popup public/_locales scripts/popup-preview.mjs; then
+          if ! git diff --quiet HEAD^1 HEAD -- entrypoints/popup public/_locales scripts/popup-preview.mjs package.json package-lock.json .github/workflows/validate.yml; then
             echo 'run=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Upload Chrome package
